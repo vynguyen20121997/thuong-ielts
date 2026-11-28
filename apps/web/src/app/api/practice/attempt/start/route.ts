@@ -34,7 +34,9 @@ export async function POST(request: Request) {
   const baiConMo = bai ? conMo(bai) : false;
 
   const student = await currentStudent();
-  const khach = student || !bai || !baiConMo || !bai.allowGuest ? null : await khachHienTai();
+  const khachBatKy = student || !bai || !baiConMo || !bai.allowGuest ? null : await khachHienTai();
+  // Khách chỉ mở lượt được trong đúng bài giao đã cho em ấy vào.
+  const khach = khachBatKy?.token === token ? khachBatKy : null;
 
   if (!student && !khach) {
     return NextResponse.json({ error: "Cần đăng nhập trước khi làm bài." }, { status: 401 });

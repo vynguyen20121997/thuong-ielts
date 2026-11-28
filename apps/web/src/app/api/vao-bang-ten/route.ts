@@ -34,6 +34,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Tên ngắn quá." }, { status: 400 });
   }
 
-  await datKhach(ten);
+  await datKhach(ten, bai.shareToken);
   return NextResponse.json({ ok: true });
 }

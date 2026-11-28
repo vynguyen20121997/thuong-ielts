@@ -83,7 +83,7 @@ export async function requireStudentOrGuest(
   const session = await auth();
   if (session?.user?.id) return;
 
-  if (bai.allowGuest && (await khachHienTai())) return;
+  if (bai.allowGuest && (await khachHienTai())?.token === token) return;
 
   redirect(`/vao/${encodeURIComponent(token)}`);
 }

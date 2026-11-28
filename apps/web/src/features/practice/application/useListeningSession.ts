@@ -72,6 +72,7 @@ export function useListeningSession(test: ListeningTest, timed = true) {
   const [error, setError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(test.durationSeconds);
   const [timedOut, setTimedOut] = useState(false);
+  const [closedByTeacher, setClosedByTeacher] = useState(false);
   const [activeTrack, setActiveTrack] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
   const [audioPlaying, setAudioPlaying] = useState(false);
@@ -238,7 +239,10 @@ export function useListeningSession(test: ListeningTest, timed = true) {
     };
   }, [status, test.slug]);
 
-  useProgressBeat(attemptId, answers, `Part ${activeSection + 1}`);
+  useProgressBeat(attemptId, answers, `Part ${activeSection + 1}`, () => {
+    setClosedByTeacher(true);
+    void runSubmit(true);
+  });
 
   const restart = useCallback(() => {
     submittingRef.current = false;
@@ -248,6 +252,7 @@ export function useListeningSession(test: ListeningTest, timed = true) {
     setResult(null);
     setError(null);
     setTimedOut(false);
+    setClosedByTeacher(false);
     setRemainingSeconds(test.durationSeconds);
     setActiveTrack(0);
     setActiveSection(0);
@@ -338,6 +343,7 @@ export function useListeningSession(test: ListeningTest, timed = true) {
     answeredCount,
     totalQuestions: test.questions.length,
     timedOut,
+    closedByTeacher,
     activeTrack,
     setActiveTrack,
     activeSection,

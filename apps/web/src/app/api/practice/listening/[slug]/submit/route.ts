@@ -66,7 +66,7 @@ export async function POST(
   // Listening lưu cả bài một dòng nên luôn là 'test', không có 'paper'.
   // Học sinh có tài khoản, hoặc khách vào bằng link cô gửi.
   const student = await currentStudent();
-  const khach = student ? null : await khachHienTai();
+  const khach = student ? null : await khachHienTai({ choNopBaiDangDo: true });
   let moTruocDeChe: string | null = null;
   if (student || khach) {
     const moTruoc = typeof body.attemptId === "string" ? body.attemptId : null;

@@ -342,6 +342,7 @@ export default function ListeningPlayer({ test }: { test: ListeningTest }) {
             <ReadingResultPanel
               result={session.result}
               timedOut={session.timedOut}
+                closedByTeacher={session.closedByTeacher}
               onRestart={session.restart}
               catalogHref="/phong-luyen-tap/listening"
             />

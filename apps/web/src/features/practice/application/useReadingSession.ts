@@ -76,6 +76,8 @@ export interface ReadingSession {
   totalQuestions: number;
   /** True once the clock has run out and the attempt was auto-submitted. */
   timedOut: boolean;
+  /** Cô đóng bài giao giữa chừng nên bài tự nộp. */
+  closedByTeacher: boolean;
   /** Passage đang mở. Nằm trong phiên chứ không ở component, để lưu tạm được. */
   sectionIndex: number;
   setSectionIndex: (index: number) => void;
@@ -96,6 +98,7 @@ export function useReadingSession(paper: ReadingPaper, resume = false, timed = t
     saved?.remainingSeconds ?? paper.durationSeconds
   );
   const [timedOut, setTimedOut] = useState(false);
+  const [closedByTeacher, setClosedByTeacher] = useState(false);
   const [sectionIndex, setSectionIndex] = useState(saved?.sectionIndex ?? 0);
 
   /*
@@ -190,6 +193,7 @@ export function useReadingSession(paper: ReadingPaper, resume = false, timed = t
     setResult(null);
     setError(null);
     setTimedOut(false);
+    setClosedByTeacher(false);
     setRemainingSeconds(paper.durationSeconds);
     setSectionIndex(0);
     setStatus("running");
@@ -238,7 +242,11 @@ export function useReadingSession(paper: ReadingPaper, resume = false, timed = t
   useProgressBeat(
     attemptId,
     answers,
-    paper.sections[sectionIndex]?.label?.split(":")[0]?.trim() ?? null
+    paper.sections[sectionIndex]?.label?.split(":")[0]?.trim() ?? null,
+    () => {
+      setClosedByTeacher(true);
+      void runSubmit(true);
+    }
   );
 
   const answeredCount = useMemo(() => countAnswered(questions, answers), [questions, answers]);
@@ -255,6 +263,7 @@ export function useReadingSession(paper: ReadingPaper, resume = false, timed = t
     answeredCount,
     totalQuestions: questions.length,
     timedOut,
+    closedByTeacher,
     sectionIndex,
     setSectionIndex,
     submit,

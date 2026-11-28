@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { currentStudent } from "../../../../features/account/server/guard";
+import { khachHienTai, xoaKhach } from "../../../../features/account/server/khach";
 
 /**
  * Ai đang đăng nhập, đủ để vẽ chip tài khoản trên header.
@@ -35,8 +36,17 @@ const RIENG_TU = {
 
 export async function GET() {
   const student = await currentStudent();
-  if (!student)
-    return NextResponse.json({ student: null }, { headers: RIENG_TU });
+  if (!student) {
+    // Khách vào bằng link cô gửi chỉ gõ tên: trả về đúng cái tên để header
+    // gọi đúng em ấy, nhưng TÁCH khỏi `student` — khách không phải tài khoản.
+    const khach = await khachHienTai();
+    // Bài giao đã đóng/hết hạn: dọn luôn cookie, lần sau khỏi phải tra lại.
+    if (!khach) await xoaKhach();
+    return NextResponse.json(
+      { student: null, guest: khach ? { name: khach.ten } : null },
+      { headers: RIENG_TU },
+    );
+  }
 
   return NextResponse.json(
     {

@@ -362,6 +362,7 @@ export default function ReadingPlayer({
               <ReadingResultPanel
                 result={session.result}
                 timedOut={session.timedOut}
+                closedByTeacher={session.closedByTeacher}
                 onRestart={session.restart}
               />
             </div>

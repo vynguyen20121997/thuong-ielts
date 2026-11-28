@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // Học sinh có tài khoản, hoặc khách vào bằng link cô gửi. Không ai trong hai
   // thì không có gì để ghi.
   const student = await currentStudent();
-  const khach = student ? null : await khachHienTai();
+  const khach = student ? null : await khachHienTai({ choNopBaiDangDo: true });
   if (!student && !khach) {
     return NextResponse.json({ error: "Chưa đăng nhập." }, { status: 401 });
   }
@@ -66,6 +66,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch {
     return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ." }, { status: 400 });
   }
+
+  // Cô đã đóng bài: không ghi tiến độ nữa, bảo trang làm bài tự nộp ngay.
+  // Chỉ trả về một cờ — không kèm điểm hay đáp án (xem khung cảnh báo ở trên).
+  if (luot.baiDong) return NextResponse.json({ ok: true, dong: true });
 
   const de = await lookupKey(luot.skill, luot.scope, luot.target);
   if (!de) return new NextResponse(null, { status: 204 });

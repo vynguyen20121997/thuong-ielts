@@ -44,8 +44,12 @@ const NHIP_RONG_MS = 10000;
 export function useProgressBeat(
   attemptId: string | null,
   answers: ReadingAnswers,
-  part?: string | null
+  part?: string | null,
+  /** Cô đóng bài giao giữa chừng: gọi để trang tự nộp bài, như lúc hết giờ. */
+  onClosed?: () => void
 ) {
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
   // Đọc trong callback của interval, để interval không phải dựng lại mỗi lần
   // học sinh gõ một chữ — dựng lại là đồng hồ trôi.
   const answersRef = useRef(answers);
@@ -81,6 +85,12 @@ export function useProgressBeat(
           return;
         }
         if (res.ok) {
+          const data = (await res.json().catch(() => null)) as { dong?: boolean } | null;
+          if (data?.dong) {
+            ngungRef.current = true;
+            onClosedRef.current?.();
+            return;
+          }
           daGuiRef.current = hienTai;
           lanGuiCuoiRef.current = Date.now();
         }

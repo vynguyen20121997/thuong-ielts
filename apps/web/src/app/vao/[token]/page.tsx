@@ -39,7 +39,10 @@ export default async function TrangVaoBangLink({
   }
 
   const student = await currentStudent();
-  const khach = await khachHienTai();
+  // Khách của link KHÁC thì không tính: tư cách khách sống đúng bằng bài giao
+  // đã cho em ấy vào. Link mới thì gõ tên lại — cookie gắn sang link này.
+  const khachBatKy = await khachHienTai();
+  const khach = khachBatKy?.token === token ? khachBatKy : null;
 
   // Đã làm rồi thì cho xem lại kết quả, không mở lại đề. Kiểm TRƯỚC khi xét
   // link còn mở hay không: buổi học đóng rồi mà em ấy vẫn có quyền xem điểm

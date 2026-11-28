@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tes
   // cũng chẳng để làm gì. Điểm vẫn trả về bình thường.
   // Học sinh có tài khoản, hoặc khách vào bằng link cô gửi.
   const student = await currentStudent();
-  const khach = student ? null : await khachHienTai();
+  const khach = student ? null : await khachHienTai({ choNopBaiDangDo: true });
   let moTruocDeChe: string | null = null;
   if (student || khach) {
     const moTruoc = typeof body.attemptId === "string" ? body.attemptId : null;

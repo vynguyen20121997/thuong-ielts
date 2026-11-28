@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
@@ -52,6 +52,7 @@ export default function AccountMenu({
   // undefined = đang hỏi server, null = chưa đăng nhập. Tách hai nghĩa để
   // không nháy nút "Đăng nhập" trong lúc chờ với người đã đăng nhập rồi.
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
+  const [guestName, setGuestName] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -63,8 +64,10 @@ export default function AccountMenu({
     // học sinh tưởng mình bị đăng xuất, nên thà xin lại mỗi lần mở trang.
     fetch("/api/account/me", { cache: "no-store" })
       .then((res) => res.json())
-      .then((data: { student: Account | null }) => {
-        if (alive) setAccount(data.student);
+      .then((data: { student: Account | null; guest?: { name: string } | null }) => {
+        if (!alive) return;
+        setAccount(data.student);
+        setGuestName(data.guest?.name ?? null);
       })
       .catch(() => {
         if (alive) setAccount(null);
@@ -94,7 +97,7 @@ export default function AccountMenu({
   if (account === undefined) return null;
   if (account === null) {
     const next = pathname && pathname !== "/dang-nhap" ? `?next=${encodeURIComponent(pathname)}` : "";
-    return (
+    const login = (
       <Link
         href={`/dang-nhap${next}`}
         className={`inline-flex items-center justify-center gap-2 rounded-full border border-brand/20 bg-white px-4 py-2.5 text-sm font-bold text-brand transition-colors hover:bg-sage focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand ${compact ? "w-full py-3 text-base" : ""} ${loginOnly ? "max-sm:px-2.5" : ""}`}
@@ -104,6 +107,8 @@ export default function AccountMenu({
         <span className={loginOnly ? "max-sm:sr-only" : undefined}>Đăng nhập</span>
       </Link>
     );
+    if (!guestName || loginOnly) return login;
+    return <GuestChip name={guestName} compact={compact} login={login} href={`/dang-nhap${next}`} />;
   }
   if (loginOnly) return null;
 
@@ -256,5 +261,67 @@ export default function AccountMenu({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Khách đã gõ tên ở link cô gửi nhưng CHƯA đăng nhập.
+ *
+ * Gọi đúng tên để em ấy biết bài đang nộp dưới tên mình, nhưng nhìn phải khác
+ * hẳn chip tài khoản thật: viền đứt, chữ cái đầu trên nền nhạt chứ không phải
+ * nền brand, và nhãn "Khách" bằng CHỮ (không chỉ dựa vào màu). Nút "Đăng nhập"
+ * vẫn đứng ngay cạnh — kết quả của khách chỉ giữ 1 ngày.
+ */
+function GuestChip({
+  name,
+  compact,
+  login,
+  href,
+}: {
+  name: string;
+  compact: boolean;
+  login: ReactNode;
+  href: string;
+}) {
+  const ten = shortName(name);
+  const badge = (
+    <span className="h-7 w-7 shrink-0 rounded-full border border-dashed border-ink/30 bg-mist text-ink/70 flex items-center justify-center text-2xs font-bold">
+      {initials(name)}
+    </span>
+  );
+
+  if (compact) {
+    return (
+      <div className="flex flex-col gap-2 border-t border-black/5 pt-3 mt-1">
+        <div className="flex items-center gap-2.5 px-4 py-2">
+          {badge}
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-ink truncate">{ten}</span>
+            <span className="block text-2xs text-ink/65">
+              Khách · chưa đăng nhập, kết quả chỉ giữ 1 ngày
+            </span>
+          </span>
+        </div>
+        {login}
+      </div>
+    );
+  }
+
+  // Một nút duy nhất: tên để em ấy biết mình là ai, dòng phụ nói rõ "khách"
+  // và cũng chính là lời mời đăng nhập — không cần thêm nút thứ ba trên header.
+  return (
+    <Link
+      href={href}
+      title="Bạn đang làm bài dưới tên khách. Đăng nhập để lưu kết quả lâu dài."
+      className="group flex items-center gap-2 shrink-0 rounded-full border border-dashed border-ink/25 bg-white pl-1.5 pr-4 py-1.5 hover:border-brand/50 hover:bg-sage transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+    >
+      {badge}
+      <span className="flex flex-col leading-tight text-left">
+        <span className="text-xs font-semibold text-ink max-w-28 truncate">{ten}</span>
+        <span className="text-2xs text-ink/65">
+          Khách · <span className="font-bold text-brand group-hover:underline">Đăng nhập</span>
+        </span>
+      </span>
+    </Link>
   );
 }

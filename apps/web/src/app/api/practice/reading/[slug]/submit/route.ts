@@ -65,7 +65,7 @@ export async function POST(
   // Xem ghi chú ở route chấm cả test: người làm lấy từ phiên, không lấy từ body.
   // Học sinh có tài khoản, hoặc khách vào bằng link cô gửi.
   const student = await currentStudent();
-  const khach = student ? null : await khachHienTai();
+  const khach = student ? null : await khachHienTai({ choNopBaiDangDo: true });
   let moTruocDeChe: string | null = null;
   if (student || khach) {
     const moTruoc = typeof body.attemptId === "string" ? body.attemptId : null;

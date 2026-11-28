@@ -16,11 +16,13 @@ import type { ReadingResult } from "../domain/types";
 export default function ReadingResultPanel({
   result,
   timedOut,
+  closedByTeacher = false,
   onRestart,
   catalogHref = "/phong-luyen-tap/reading",
 }: {
   result: ReadingResult;
   timedOut: boolean;
+  closedByTeacher?: boolean;
   onRestart: () => void;
   /** Where "chọn đề khác" goes. The panel is shared with listening. */
   catalogHref?: string;
@@ -124,7 +126,7 @@ export default function ReadingResultPanel({
         {timedOut && (
           <span className="flex items-center gap-1.5 font-mono text-2xs font-bold text-leaf">
             <AlarmClock size={13} />
-            Hết giờ — bài được nộp tự động
+            {closedByTeacher ? "Cô đã đóng bài — bài được nộp tự động" : "Hết giờ — bài được nộp tự động"}
           </span>
         )}
       </div>

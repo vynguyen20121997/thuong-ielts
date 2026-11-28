@@ -198,10 +198,19 @@ export async function danhSachBaiGiao(teacherId: string): Promise<
 export async function dongBaiGiao(id: string, teacherId: string): Promise<void> {
   // Lọc luôn theo `teacher_id`: không đóng được bài của thầy cô khác, kể cả
   // khi đoán đúng id.
-  await pool.query(`UPDATE assignments SET is_open = false WHERE id = $1 AND teacher_id = $2`, [
-    id,
-    teacherId,
-  ]);
+  const { rowCount } = await pool.query(
+    `UPDATE assignments SET is_open = false WHERE id = $1 AND teacher_id = $2`,
+    [id, teacherId],
+  );
+  if (!rowCount) return;
+  // Cô đóng là hết giờ cho mọi em đang làm dở: rút `expires_at` về lúc này.
+  // Trang làm bài thấy bài đóng qua nhịp tiến độ và tự nộp; em nào đã tắt máy
+  // thì `close-expired-attempts` chốt bằng tiến độ nhịp cuối, như lúc hết giờ.
+  await pool.query(
+    `UPDATE attempts SET expires_at = LEAST(expires_at, now())
+      WHERE assignment_id = $1 AND status = 'in_progress'`,
+    [id],
+  );
 }
 
 /**

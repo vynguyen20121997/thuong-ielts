@@ -249,6 +249,8 @@ export interface ChuLuot {
   conLai: number;
   ten: string;
   khach: boolean;
+  /** Cô đã đóng bài giao (hoặc tới giờ tự đóng): trang làm bài phải tự nộp. */
+  baiDong: boolean;
 }
 
 /**
@@ -267,9 +269,11 @@ export async function getOpenAttempt(
     `SELECT a.id, a.target, a.title, a.skill, a.scope, a.total, a.assignment_id,
             GREATEST(0, EXTRACT(EPOCH FROM (a.expires_at - now()))::int) AS con_lai,
             COALESCE(s.name, a.guest_name, 'Học viên') AS ten,
-            (a.student_id IS NULL) AS khach
+            (a.student_id IS NULL) AS khach,
+            (g.id IS NOT NULL AND (NOT g.is_open OR (g.closes_at IS NOT NULL AND g.closes_at <= now()))) AS bai_dong
        FROM attempts a
        LEFT JOIN students s ON s.id = a.student_id
+       LEFT JOIN assignments g ON g.id = a.assignment_id
       WHERE a.id = $1 AND a.status = 'in_progress'
         AND (($2::text IS NOT NULL AND a.student_id = $2)
           OR ($3::text IS NOT NULL AND a.guest_key = $3))
@@ -288,6 +292,7 @@ export async function getOpenAttempt(
     scope: row.scope,
     total: row.total,
     conLai: row.con_lai,
+    baiDong: row.bai_dong === true,
     ten: row.ten,
     khach: row.khach,
   };
