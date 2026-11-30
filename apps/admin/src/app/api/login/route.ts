@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { SESSION_COOKIE, createSessionToken } from "../../../lib/auth";
+import { datPhien } from "../../../lib/datPhien";
+import { daCauHinh, daNoi } from "../../../lib/googleLich";
 import { findTeacherByUsername, hasAnyTeacher, touchLastLogin } from "../../../lib/teachers";
 
 /**
@@ -30,7 +31,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: SAI }, { status: 401 });
     }
     await touchLastLogin(teacher.id);
-    return dungPhien(teacher.id);
+    // Chưa nối Google Calendar thì trang đăng nhập đưa cô thẳng sang màn xin
+    // quyền xem lịch (gợi ý tên buổi học khi giao bài). Huỷ ở đó vẫn vào được admin.
+    return datPhien(
+      NextResponse.json({ ok: true, noiGoogle: daCauHinh() && !(await daNoi(teacher.id)) }),
+      teacher.id,
+    );
   }
 
   // Không tìm thấy trong DB. Nếu bảng đã có người thì đây đúng là sai tài khoản.
@@ -54,17 +60,5 @@ export async function POST(req: NextRequest) {
   );
   // Id tạm, đúng bằng id mà `seedFirstTeacher` sẽ dùng — nhờ vậy sau khi chạy
   // migrate thì phiên đang mở vẫn trỏ đúng người, không phải đăng nhập lại.
-  return dungPhien("teacher-thuong");
-}
-
-function dungPhien(teacherId: string) {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, createSessionToken(teacherId), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 12,
-  });
-  return res;
+  return datPhien(NextResponse.json({ ok: true }), "teacher-thuong");
 }

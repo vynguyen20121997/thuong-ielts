@@ -104,7 +104,9 @@ export default async function TrangVaoBangLink({
   }
 
   const duongDenBai =
-    bai.skill === "writing"
+    bai.skill === "hoi-nhanh"
+      ? `/phong-luyen-tap/hoi-nhanh/${token}`
+      : bai.skill === "writing"
       ? `/phong-luyen-tap/writing/bai/${token}`
       : bai.skill === "listening"
       ? `/phong-luyen-tap/listening/${bai.target}?bai=${token}`
@@ -120,7 +122,7 @@ export default async function TrangVaoBangLink({
   return (
     <Khung tieuDe={bai.label || bai.title}>
       <p className="text-sm text-ink/60">
-        {bai.title} · {bai.skill === "listening" ? "Nghe" : bai.skill === "writing" ? "Viết" : "Đọc"}
+        {bai.title} · {bai.skill === "hoi-nhanh" ? "Cô hỏi, em điền" : bai.skill === "listening" ? "Nghe" : bai.skill === "writing" ? "Viết" : "Đọc"}
       </p>
       <VaoBangTen token={token} choKhach={bai.allowGuest} duongDenBai={duongDenBai} />
     </Khung>

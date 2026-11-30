@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type KyNang = "reading" | "listening" | "writing";
+import GoiYLich from "./GoiYLich";
+
+type KyNang = "reading" | "listening" | "writing" | "hoi-nhanh";
 
 interface De {
   target: string;
@@ -47,12 +49,14 @@ export default function FormGiaoBai({
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
 
+  const hoiNhanh = kyNang === "hoi-nhanh";
   const dsDe = kyNang === "reading" ? reading : kyNang === "writing" ? writing : listening;
 
   const doiKyNang = (k: KyNang) => {
     setKyNang(k);
-    const dau = k === "reading" ? noiBo[0] ?? reading[0] : k === "writing" ? writing[0] : listening[0];
-    setTarget(dau?.target ?? "");
+    const dau =
+      k === "reading" ? noiBo[0] ?? reading[0] : k === "writing" ? writing[0] : k === "listening" ? listening[0] : null;
+    setTarget(k === "hoi-nhanh" ? "hoi-nhanh" : dau?.target ?? "");
   };
 
   const tao = async () => {
@@ -81,6 +85,12 @@ export default function FormGiaoBai({
         setLoi(p?.error ?? "Không tạo được link. Thử lại.");
         return;
       }
+      // Hỏi nhanh: tạo xong là vào thẳng bảng điều khiển để đẩy câu đầu tiên.
+      if (hoiNhanh) {
+        const { id } = (await res.json()) as { id: string };
+        router.push(`/lop/hoi-nhanh/${id}`);
+        return;
+      }
       setNhan("");
       router.refresh();
     } catch {
@@ -93,7 +103,7 @@ export default function FormGiaoBai({
   return (
     <div className="bg-white border border-black/10 rounded-2xl p-6 max-w-2xl">
       <div className="flex gap-2 mb-5">
-        {(["reading", "listening", "writing"] as const).map((k) => (
+        {(["reading", "listening", "writing", "hoi-nhanh"] as const).map((k) => (
           <button
             key={k}
             type="button"
@@ -104,11 +114,20 @@ export default function FormGiaoBai({
                 : "bg-black/[0.04] text-[#1A1A1A]/60 hover:bg-black/[0.07]"
             }`}
           >
-            {k === "reading" ? "Reading" : k === "listening" ? "Listening" : "Writing"}
+            {k === "reading" ? "Reading" : k === "listening" ? "Listening" : k === "writing" ? "Writing" : "Câu hỏi nhanh"}
           </button>
         ))}
       </div>
 
+      {hoiNhanh && (
+        <p className="mb-5 rounded-xl bg-[#E3F4E8] px-4 py-3 text-sm text-[#14532D]">
+          Một link cho cả buổi. Cô hỏi miệng, rồi bấm <b>Câu tiếp</b> ở bảng điều khiển — học sinh
+          đang mở link thấy ngay ô để điền, không phải tải lại trang.
+        </p>
+      )}
+
+      {!hoiNhanh && (
+      <>
       <label className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">Gửi cho ai</label>
       <div className="flex gap-2 mb-4">
         {(
@@ -162,6 +181,8 @@ export default function FormGiaoBai({
           Chưa có đề Writing nội bộ. Tạo ở mục <a href="/de-noi-bo" className="font-bold underline">Đề nội bộ</a> trước.
         </p>
       )}
+      </>
+      )}
 
       <label className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">
         Tên buổi học <span className="font-medium text-[#1A1A1A]/35">— để trống thì lấy tên đề</span>
@@ -172,14 +193,21 @@ export default function FormGiaoBai({
         placeholder="Lớp 9A · thứ 3"
         className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm mb-4"
       />
+      <GoiYLich chon={setNhan} />
 
       <label className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">
         Sau khi nộp, học viên được xem
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
-        <ChonHien nhan={kyNang === "writing" ? "Band AI chấm" : "Điểm"} giaTri={hienDiem} doi={setHienDiem} />
-        {/* Writing không có "đáp án đúng" để giấu. */}
-        {kyNang !== "writing" && <ChonHien nhan="Đáp án đúng" giaTri={hienDapAn} doi={setHienDapAn} />}
+        {hoiNhanh ? (
+          <ChonHien nhan="Đúng/sai từng ô (khi cô đặt đáp án)" giaTri={hienDapAn} doi={setHienDapAn} />
+        ) : (
+          <>
+            <ChonHien nhan={kyNang === "writing" ? "Band AI chấm" : "Điểm"} giaTri={hienDiem} doi={setHienDiem} />
+            {/* Writing không có "đáp án đúng" để giấu. */}
+            {kyNang !== "writing" && <ChonHien nhan="Đáp án đúng" giaTri={hienDapAn} doi={setHienDapAn} />}
+          </>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-6 mb-5">
@@ -213,7 +241,7 @@ export default function FormGiaoBai({
         disabled={dangGui || !target}
         className="rounded-full bg-[#14532D] hover:bg-[#052E16] disabled:opacity-50 disabled:cursor-wait px-5 py-2.5 text-sm font-bold text-white cursor-pointer transition-colors"
       >
-        {dangGui ? "Đang tạo..." : "Tạo link"}
+        {dangGui ? "Đang tạo..." : hoiNhanh ? "Tạo buổi hỏi nhanh" : "Tạo link"}
       </button>
 
       {loi && <p className="mt-3 text-sm text-[#C62828]">{loi}</p>}

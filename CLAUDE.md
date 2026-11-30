@@ -27,6 +27,7 @@ npm run check:baigiao    # các chốt của bài giao: che kết quả, đóng 
 npm run check:noidung    # cô soạn ở admin -> học sinh thấy ở web (cần cả hai server)
 npm run check:mcp        # AI agent giao bài: token, cách ly giáo viên, đề AI soạn chờ duyệt (cần admin)
 npm run check:live       # nhịp realtime tới đúng bảng của cô chủ bài, không lọt sang cô khác (cần cả hai)
+npm run check:hoinhanh   # câu hỏi nhanh: đáp án kín, khoá là khoá, cô nào lo buổi nấy (cần cả hai)
 npm run migrate:class    # dựng bảng quản lý lớp, chạy lại nhiều lần vẫn an toàn
 npm run migrate          # tạo/cập nhật schema, chạy lại nhiều lần vẫn an toàn
 ```
@@ -50,6 +51,7 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 | `/hoc-tu-vung` | Anki giãn cách (SM-2) | Xong, kho gần rỗng |
 | `/hoc-phi` | Học phí + mã VietQR tự dựng | Xong |
 | `/vao/[token]` | Cửa vào bài cô giao, cho cả khách | Xong |
+| `/kiem-tra-kien-thuc/hoi-nhanh/[token]` | Câu hỏi nhanh: cô hỏi miệng, em điền ô | Xong |
 
 **`apps/admin` — giáo viên.** Giao bài · **Đề nội bộ** (cô tự soạn đề Reading và Writing, chỉ mở qua link giao) · bảng lớp trực tiếp (Socket qua Postgres
 `LISTEN/NOTIFY`) · chấm lại bài kiểm tra nền · **Học viên & học phí** (lớp, học phí,
@@ -547,6 +549,38 @@ khoá thì hai request chồng nhau đọc cùng một `reviews_count` rồi cù
 check:vocab` bắn 10 request cùng lúc để canh: đã thử gỡ `FOR UPDATE` và script
 báo hỏng ngay (đếm được 3/10 lượt), nên nó thật sự canh được chứ không phải
 một bài test luôn xanh.
+
+**Câu hỏi nhanh là bài giao `skill = 'hoi-nhanh'`, một link cho cả buổi.** Mỗi
+lần cô bấm "Câu tiếp" là một dòng `quick_questions`; bài nộp ở `quick_answers`,
+KHÔNG ở `attempts` (cùng lý do với Writing: `attempts` mang `correct`/`total`
+của bài thi). Đáp án đúng tuỳ chọn, ở cột `answer_key` riêng — `cauMoiNhat`
+(thứ web gửi cho trình duyệt) không SELECT cột đó. Cả hai phía HỎI LẠI MỖI 2
+GIÂY thay vì Socket: web học sinh chưa có kênh realtime nào, còn bảng của cô
+chỉ một tab; mở Socket là phải dựng lại luật cách ly phòng của `server.js`.
+
+Mỗi lúc chỉ một câu mở: đẩy câu mới là khoá câu cũ (một transaction). Câu đã
+khoá chỉ nhận bài TỰ NỘP trong 20 giây (`AN_HAN_GIAY`) — trang học sinh biết
+câu bị khoá chậm tới một nhịp hỏi, bài gõ dở tới sau cú khoá. "Kết thúc buổi"
+khoá câu trước rồi mới đóng link, để bài tự nộp vẫn rơi vào ân hạn đó.
+`check:hoinhanh` canh, đã phá cho đỏ ba chốt (lộ đáp án, nộp tay vào câu đã
+khoá, bỏ lọc chủ bài).
+
+**Gợi ý tên buổi học lấy từ Google Calendar của cô — chỉ ĐỌC.** Admin không
+đăng nhập bằng Google, nên cô bấm "Kết nối Google Calendar" một lần
+(`/api/google/ket-noi` → `callback`); refresh token lưu MÃ HOÁ ở
+`teacher_google` (khoá suy từ `ADMIN_SESSION_SECRET` — đổi secret là mọi kết
+nối mất, cô nối lại). Dùng chung OAuth client với đăng nhập Google của web
+(`GOOGLE_CLIENT_ID/SECRET` trong env admin). `calendar.readonly` là quyền
+NHẠY CẢM: app còn ở chế độ thử nghiệm thì chỉ tài khoản trong danh sách
+"Test users" dùng được và token chết sau 7 ngày (route trả `het-han`, giao
+diện mời nối lại). Chỉ xin `summary` + `start` của sự kiện; trình duyệt cô
+giữ bản sao 30 phút ở localStorage, server không cache. Redirect URI phải
+khai ĐÚNG `<ADMIN_URL>/api/google/callback` ở Google Cloud Console.
+
+Đăng nhập xong mà chưa nối thì trang đăng nhập HỎI ("Kết nối Google Calendar?"
+— Kết nối / Để sau), không tự đẩy sang Google và không chặn: khoá cô ngoài
+trang của chính mình vì một quyền xem lịch là quá đắt. Cố ý KHÔNG có "Đăng
+nhập bằng Google" — Google chỉ là nguồn lịch, không phải danh tính của admin.
 
 ## Bẫy đã sập, đừng sập lại
 

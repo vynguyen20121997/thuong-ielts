@@ -65,3 +65,6 @@ export * from "./live";
 
 // Bài cô giao qua link — cả `admin` (tạo, quản lý) và `web` (tra token) đều đọc.
 export * from "./baiGiao";
+
+// Câu hỏi nhanh — admin đẩy câu/khoá/đọc bảng, web cho học sinh đọc câu và nộp.
+export * from "./hoiNhanh";

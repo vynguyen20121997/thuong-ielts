@@ -23,6 +23,27 @@ export async function giaoBai(
   teacherId: string,
   body: Record<string, unknown>
 ): Promise<{ id: string; token: string; title: string }> {
+  // Câu hỏi nhanh không có đề: cô hỏi miệng, câu hỏi đẩy dần trong buổi.
+  if (body.skill === "hoi-nhanh") {
+    const tieuDe = "Câu hỏi nhanh";
+    const bai = await taoBaiGiao({
+      teacherId,
+      skill: "hoi-nhanh",
+      scope: "test",
+      target: "hoi-nhanh",
+      title: tieuDe,
+      label: typeof body.label === "string" ? body.label.slice(0, 120) : null,
+      allowGuest: body.allowGuest !== false,
+      // Mỗi CÂU một lần; còn link thì vào lại được suốt buổi.
+      oneAttempt: false,
+      audience: "class",
+      showScore: "ngay",
+      showAnswers: mucHien(body.showAnswers),
+      dongSauGio: typeof body.dongSauGio === "number" ? body.dongSauGio : 12,
+    });
+    return { id: bai.id, token: bai.shareToken, title: tieuDe };
+  }
+
   const skill =
     body.skill === "listening" ? "listening" : body.skill === "writing" ? "writing" : "reading";
   const target = String(body.target ?? "");

@@ -25,7 +25,7 @@ export type MucHien = "ngay" | "khi_co_mo" | "khong";
 export interface BaiGiao {
   id: string;
   teacherId: string;
-  skill: "reading" | "listening" | "writing";
+  skill: "reading" | "listening" | "writing" | "hoi-nhanh";
   scope: "paper" | "test";
   target: string;
   title: string;

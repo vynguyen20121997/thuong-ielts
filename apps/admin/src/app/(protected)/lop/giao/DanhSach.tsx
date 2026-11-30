@@ -17,7 +17,7 @@ interface Item {
   /** Khoá lớp `bg-<id>` — bảng lớp của ĐÚNG buổi này, không phải của đề. */
   khoaLop: string;
   /** Writing không có bảng lớp trực tiếp — cô đọc bài nộp ở trang riêng. */
-  skill: "reading" | "listening" | "writing";
+  skill: "reading" | "listening" | "writing" | "hoi-nhanh";
 }
 
 /**
@@ -83,10 +83,16 @@ export default function DanhSach({ items }: { items: Item[] }) {
             </span>
 
             <Link
-              href={b.skill === "writing" ? `/lop/giao/${b.id}` : `/lop/${b.khoaLop}`}
+              href={
+                b.skill === "hoi-nhanh"
+                  ? `/lop/hoi-nhanh/${b.id}`
+                  : b.skill === "writing"
+                    ? `/lop/giao/${b.id}`
+                    : `/lop/${b.khoaLop}`
+              }
               className="rounded-full border border-black/10 px-3 py-1 text-xs font-bold text-[#1A1A1A]/70 hover:border-[#14532D]/40"
             >
-              {b.skill === "writing" ? "Đọc bài nộp" : "Xem bảng lớp"}
+              {b.skill === "hoi-nhanh" ? "Mở bảng hỏi" : b.skill === "writing" ? "Đọc bài nộp" : "Xem bảng lớp"}
             </Link>
 
             {b.moCua && (

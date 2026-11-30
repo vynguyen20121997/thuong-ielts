@@ -523,7 +523,7 @@ ALTER TABLE assignments ADD COLUMN IF NOT EXISTS results_opened_at TIMESTAMPTZ;
 */
 ALTER TABLE assignments DROP CONSTRAINT IF EXISTS assignments_skill_check;
 ALTER TABLE assignments ADD CONSTRAINT assignments_skill_check
-  CHECK (skill IN ('reading', 'listening', 'writing'));
+  CHECK (skill IN ('reading', 'listening', 'writing', 'hoi-nhanh'));
 
 /*
   Token cho AI agent giao bài thay cô (MCP, `apps/admin/src/app/api/mcp`).
@@ -553,3 +553,50 @@ CREATE TABLE IF NOT EXISTS speaking_audio_grades (
 );
 CREATE INDEX IF NOT EXISTS speaking_audio_grades_student_day
   ON speaking_audio_grades (student_id, created_at);
+
+/*
+  Câu hỏi nhanh — cô hỏi miệng, học sinh điền vào ô (bài giao `skill = 'hoi-nhanh'`).
+
+  Một link cho cả buổi; mỗi lần cô bấm "Câu tiếp" là một dòng `quick_questions`.
+  Đáp án đúng TUỲ CHỌN và nằm ở cột riêng như `answer_key` của đề: không truy
+  vấn nào phục vụ trình duyệt học sinh được nhắc tới nó. `answer_key` là mảng
+  ứng với từng ô, mỗi phần tử là chuỗi (nhiều đáp án ngăn bằng "/") hoặc null.
+
+  `who` là 's:<studentId>' hoặc 'g:<guestKey>' — khách không có tài khoản, nên
+  khoá chính theo chuỗi này thay vì khoá ngoại tới `students`.
+*/
+CREATE TABLE IF NOT EXISTS quick_questions (
+  id             TEXT PRIMARY KEY,
+  assignment_id  TEXT NOT NULL REFERENCES assignments (id) ON DELETE CASCADE,
+  seq            INT  NOT NULL,
+  slots          INT  NOT NULL CHECK (slots BETWEEN 1 AND 10),
+  answer_key     JSONB,
+  opened_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  locked_at      TIMESTAMPTZ,
+  UNIQUE (assignment_id, seq)
+);
+
+CREATE TABLE IF NOT EXISTS quick_answers (
+  question_id    TEXT NOT NULL REFERENCES quick_questions (id) ON DELETE CASCADE,
+  who            TEXT NOT NULL,
+  name           TEXT NOT NULL,
+  answers        JSONB NOT NULL,
+  auto_submitted BOOLEAN NOT NULL DEFAULT false,
+  submitted_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (question_id, who)
+);
+
+/*
+  Google Calendar của cô — chỉ để GỢI Ý tên buổi học ở trang Giao bài.
+
+  Quyền xin là `calendar.readonly`: đọc, không bao giờ ghi lịch. Refresh token
+  là chìa khoá vào lịch riêng của cô nên lưu MÃ HOÁ (AES-256-GCM, khoá suy từ
+  ADMIN_SESSION_SECRET) — lộ bảng này cũng không đọc được lịch. Cô ngắt kết nối
+  là xoá dòng và thu hồi token ở phía Google.
+*/
+CREATE TABLE IF NOT EXISTS teacher_google (
+  teacher_id     TEXT PRIMARY KEY REFERENCES teachers (id) ON DELETE CASCADE,
+  email          TEXT,
+  refresh_token  TEXT NOT NULL,
+  connected_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
