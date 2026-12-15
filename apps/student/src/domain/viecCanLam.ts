@@ -59,19 +59,6 @@ export function xepViec(ds: BaiGiaoVao[], bayGio = new Date()): Viec[] {
     });
 }
 
-/**
- * Tỷ lệ nộp: đếm trên những bài ĐÃ ĐẾN LÚC phải nộp (đã nộp, hoặc đã đóng).
- *
- * Bài còn mở chưa nộp không bị tính là thiếu — em được giao tối qua, hạn tuần
- * sau, chưa làm thì chưa phải nợ. Tính vào mẫu số thì tỷ lệ tụt mỗi lần cô
- * giao bài mới, và học sinh đọc thành "mình lười".
- */
-export function tyLeNop(viec: Viec[]): { daNop: number; tong: number } {
-  const daNop = viec.filter((v) => v.trangThai === "da-nop").length;
-  const quaHan = viec.filter((v) => v.trangThai === "qua-han").length;
-  return { daNop, tong: daNop + quaHan };
-}
-
 /** Một dòng thống kê: kỹ năng × dạng câu. */
 export interface ThongKeDang {
   skill: "reading" | "listening";

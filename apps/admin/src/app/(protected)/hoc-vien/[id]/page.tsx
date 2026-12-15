@@ -1,3 +1,4 @@
+import { nopBaiCuaLop } from "@thuong-ielts/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -49,13 +50,14 @@ export default async function TrangLopHoc({
       : kyHienTai()
     : null;
 
-  const [hocVien, lanDong, tien, chuaVao, nhanXet, taiKhoan] = await Promise.all([
+  const [hocVien, lanDong, tien, chuaVao, nhanXet, taiKhoan, nopBai] = await Promise.all([
     hocVienCuaLop(teacherId, id, ky),
     lanDongCuaLop(teacherId, id),
     tomTatTien(teacherId, id, ky),
     hocVienChuaVaoLop(id),
     nhanXetCuaLop(teacherId, id),
     taiKhoanNhan(teacherId),
+    nopBaiCuaLop(teacherId, id),
   ]);
 
   return (
@@ -126,6 +128,7 @@ export default async function TrangLopHoc({
         chuaVao={chuaVao}
         nhanXet={nhanXet}
         taiKhoan={taiKhoan}
+        nopBai={nopBai}
       />
     </div>
   );

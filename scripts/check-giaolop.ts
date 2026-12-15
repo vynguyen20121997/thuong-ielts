@@ -34,7 +34,7 @@ function kiem(ten: string, dat: boolean, thuc?: unknown) {
 }
 
 async function main() {
-  const { pool, baiDuocGiaoCho, taoPhienHocVien, taoVe } = await import("@thuong-ielts/db");
+  const { pool, baiDuocGiaoCho, nopBaiCuaLop, taoPhienHocVien, taoVe } = await import("@thuong-ielts/db");
   const { encode } = await import("@auth/core/jwt");
   const phien = await import("../apps/admin/src/lib/sessionToken.js");
 
@@ -44,6 +44,7 @@ async function main() {
       await pool.query("DELETE FROM students WHERE id = $1", [em]);
     }
     for (const co of [CO_A, CO_B]) {
+      await pool.query("DELETE FROM attempts WHERE guest_key = 'check-gl-khach'");
       await pool.query("DELETE FROM assignments WHERE teacher_id = $1", [co]);
       await pool.query("DELETE FROM classes WHERE teacher_id = $1", [co]);
       await pool.query("DELETE FROM teachers WHERE id = $1", [co]);
@@ -143,6 +144,49 @@ async function main() {
   kiem("em lớp khác mở trang không thấy bài đó", tY.status === 200 && !tY.html.includes("check giao lớp"), tY.status);
   const khach = await trang(null);
   kiem("chưa đăng nhập thì bị đẩy sang đăng nhập", khach.status >= 300 && khach.status < 400, khach.status);
+
+  console.log("\n5b) Cô xem ai chưa nộp");
+  const { tyLeNop } = await import("../packages/db/src/tyLeNop");
+  const xemLop = async () => (await nopBaiCuaLop(CO_A, LOP_A1)).find((b) => b.id === bai.body.id);
+  const b1 = await xemLop();
+  kiem("chỉ có em đang học, em đã rời lớp không bị nêu tên", b1?.hocVien.map((h) => h.studentId).join() === EM_X, b1?.hocVien);
+  kiem("em đã nộp hiện là đã nộp", b1?.hocVien[0]?.daNop === true, b1?.hocVien);
+  kiem("cô khác không đọc được lớp này", (await nopBaiCuaLop(CO_B, LOP_A1)).length === 0);
+
+  await pool.query("INSERT INTO class_members (class_id, student_id, joined_on) VALUES ($1,$2, CURRENT_DATE + 1)", [LOP_A1, EM_Y]);
+  kiem("em vào lớp sau ngày giao không bị tính thiếu", (await xemLop())?.hocVien.length === 1);
+  await pool.query("UPDATE class_members SET joined_on = CURRENT_DATE - 1 WHERE class_id = $1 AND student_id = $2", [LOP_A1, EM_Y]);
+  kiem("em trong lớp chưa nộp thì bị nêu tên", (await xemLop())?.hocVien.find((h) => h.studentId === EM_Y)?.daNop === false);
+
+  await pool.query(
+    `INSERT INTO attempts (id, skill, scope, target, title, guest_name, guest_key, assignment_id, total, correct, status)
+     VALUES (gen_random_uuid()::text,'reading','test','cam15-test1','check khách','Khách Ảo','check-gl-khach',$1,40,0,'submitted')`,
+    [bai.body.id],
+  );
+  const b2 = await xemLop();
+  kiem("bài nộp bằng tên khách được báo riêng", b2?.soKhachNop === 1 && b2.hocVien.length === 2, b2);
+
+  // Bài còn mở thì chưa phải nợ; đóng rồi mới là thiếu. Cô và em phải ra cùng một số.
+  const cuaY = async () => {
+    const co = (await nopBaiCuaLop(CO_A, LOP_A1)).flatMap((b) =>
+      b.hocVien.filter((h) => h.studentId === EM_Y).map((h) => ({ daNop: h.daNop, conMo: b.conMo })),
+    );
+    return { co: tyLeNop(co), em: tyLeNop(await baiDuocGiaoCho(EM_Y)) };
+  };
+  const luMo = await cuaY();
+  kiem("bài còn mở chưa tính là thiếu", luMo.co.tong === 0, luMo);
+  await pool.query("UPDATE assignments SET is_open = false WHERE id = $1", [bai.body.id]);
+  const luDong = await cuaY();
+  kiem("đóng rồi mà chưa nộp là thiếu", luDong.co.tong === 1 && luDong.co.daNop === 0, luDong);
+  kiem("cô và em thấy cùng tỷ lệ", JSON.stringify(luDong.co) === JSON.stringify(luDong.em), luDong);
+
+  const trangLop = (co: string) =>
+    fetch(`${ADMIN}/hoc-vien/${LOP_A1}`, { headers: { cookie: `${phien.SESSION_COOKIE}=${phien.createSessionToken(co)}` } });
+  const tCo = await trangLop(CO_A);
+  kiem("trang lớp có tab Nộp bài", tCo.status === 200 && (await tCo.text()).includes("Nộp bài"), tCo.status);
+  const tKhac = await (await trangLop(CO_B)).text();
+  kiem("cô khác mở trang lớp không thấy bài giao", !tKhac.includes("check giao lớp"));
+  await pool.query("DELETE FROM class_members WHERE class_id = $1 AND student_id = $2", [LOP_A1, EM_Y]);
 
   console.log("\n6) Dạng câu hay sai");
   const { rows: cau } = await pool.query(

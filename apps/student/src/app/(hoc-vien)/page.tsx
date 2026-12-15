@@ -1,8 +1,9 @@
 import { baiDuocGiaoCho, listAttemptsByStudent } from "@thuong-ielts/db";
+import { tyLeNop } from "@thuong-ielts/db/src/tyLeNop";
 import Link from "next/link";
 
 import { BandGanNhat, DanhSachViec, TieuDe, Trong } from "../../components/manh";
-import { tyLeNop, xepViec } from "../../domain/viecCanLam";
+import { xepViec } from "../../domain/viecCanLam";
 import { WEB_URL, batBuocHocVien } from "../../lib/phien";
 
 /*

@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import type { BaiCuaLop } from "@thuong-ielts/db";
+
 import type {
   HocVienTrongLop,
   LanDong,
@@ -12,6 +14,7 @@ import type {
 } from "../../../../lib/hocVienKieu";
 import { NGAN_HANG, NHAN_HINH_THUC } from "../../../../lib/hocVienKieu";
 import { dinhDangTien, nhanKy } from "../../../../lib/tien";
+import NopBai from "./NopBai";
 
 /**
  * Ruột của trang lớp: sổ điểm danh, học phí, nhận xét.
@@ -25,7 +28,7 @@ import { dinhDangTien, nhanKy } from "../../../../lib/tien";
  * nói một đằng còn DB một nẻo, mà ở đây con số là TIỀN.
  */
 
-type Tab = "so" | "tien" | "nhan-xet";
+type Tab = "so" | "nop-bai" | "tien" | "nhan-xet";
 
 export default function BangLopHoc({
   lop,
@@ -36,6 +39,7 @@ export default function BangLopHoc({
   chuaVao,
   nhanXet,
   taiKhoan,
+  nopBai,
 }: {
   lop: Lop;
   ky: string | null;
@@ -45,6 +49,7 @@ export default function BangLopHoc({
   chuaVao: { id: string; ten: string; email: string | null }[];
   nhanXet: NhanXet[];
   taiKhoan: TaiKhoanNhan;
+  nopBai: BaiCuaLop[];
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("so");
@@ -98,6 +103,7 @@ export default function BangLopHoc({
         {(
           [
             ["so", `Sổ lớp · ${dangHoc.length}`],
+            ["nop-bai", `Nộp bài · ${nopBai.length}`],
             [
               "tien",
               tomTatChoXacNhan > 0
@@ -161,6 +167,8 @@ export default function BangLopHoc({
           goi={goi}
         />
       )}
+
+      {tab === "nop-bai" && <NopBai bai={nopBai} />}
 
       {tab === "tien" && (
         <HocPhi

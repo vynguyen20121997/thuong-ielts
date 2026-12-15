@@ -317,29 +317,36 @@ export interface BaiCuaEm {
 }
 
 /**
- * Bài cô giao cho các lớp em đang học — nền của Góc học viên.
+ * Ai được giao bài nào — MỘT luật cho cả Góc học viên lẫn trang lớp của cô.
  *
- * Chỉ lớp em CÒN học (`left_on IS NULL`) và chỉ bài giao sau ngày em vào lớp:
- * em vào giữa khoá không phải gánh "chưa nộp" cho bài giao trước khi em tới.
- * Câu hỏi nhanh bỏ ra ngoài — đó là hoạt động trong giờ, không phải bài tập.
+ * Chỉ em CÒN học (`left_on IS NULL`) và chỉ bài giao từ ngày em vào lớp: vào
+ * giữa khoá không phải gánh "chưa nộp" cho bài giao trước khi em tới. Câu hỏi
+ * nhanh bỏ ra ngoài — đó là hoạt động trong giờ, không phải bài tập.
  */
+const BAI_CUA_LOP_SQL = `
+       FROM class_members m
+       JOIN classes c ON c.id = m.class_id
+       JOIN assignments a ON a.class_id = m.class_id
+      WHERE m.left_on IS NULL
+        AND a.skill <> 'hoi-nhanh'
+        AND a.created_at >= m.joined_on`;
+
+const CON_MO_SQL = `(a.is_open AND (a.closes_at IS NULL OR a.closes_at > now()))`;
+
+/** Trắc nghiệm nộp vào `attempts`, Writing nộp vào `writing_submissions`. */
+const DA_NOP_SQL = `(EXISTS (SELECT 1 FROM attempts t
+                      WHERE t.assignment_id = a.id AND t.student_id = m.student_id
+                        AND t.status = 'submitted')
+             OR EXISTS (SELECT 1 FROM writing_submissions w
+                         WHERE w.assignment_id = a.id AND w.student_id = m.student_id))`;
+
+/** Bài cô giao cho các lớp em đang học — nền của Góc học viên. */
 export async function baiDuocGiaoCho(studentId: string): Promise<BaiCuaEm[]> {
   const { rows } = await pool.query(
     `SELECT a.id, a.share_token, a.skill, a.title, a.label, c.name AS class_name,
-            a.closes_at,
-            (a.is_open AND (a.closes_at IS NULL OR a.closes_at > now())) AS con_mo,
-            (EXISTS (SELECT 1 FROM attempts t
-                      WHERE t.assignment_id = a.id AND t.student_id = $1
-                        AND t.status = 'submitted')
-             OR EXISTS (SELECT 1 FROM writing_submissions w
-                         WHERE w.assignment_id = a.id AND w.student_id = $1)) AS da_nop
-       FROM class_members m
-       JOIN classes c ON c.id = m.class_id AND c.is_active
-       JOIN assignments a ON a.class_id = m.class_id
-      WHERE m.student_id = $1
-        AND m.left_on IS NULL
-        AND a.skill <> 'hoi-nhanh'
-        AND a.created_at >= m.joined_on
+            a.closes_at, ${CON_MO_SQL} AS con_mo, ${DA_NOP_SQL} AS da_nop
+       ${BAI_CUA_LOP_SQL}
+        AND m.student_id = $1 AND c.is_active
       ORDER BY a.closes_at NULLS LAST, a.created_at DESC`,
     [studentId]
   );
@@ -353,5 +360,50 @@ export async function baiDuocGiaoCho(studentId: string): Promise<BaiCuaEm[]> {
     hanNop: r.closes_at ?? null,
     conMo: r.con_mo,
     daNop: r.da_nop,
+  }));
+}
+
+/** Một bài giao của lớp, kèm từng em đã nộp hay chưa. */
+export interface BaiCuaLop {
+  id: string;
+  skill: BaiGiao["skill"];
+  ten: string;
+  hanNop: string | null;
+  conMo: boolean;
+  hocVien: { studentId: string; ten: string; daNop: boolean }[];
+  /**
+   * Số bài nộp bằng cách gõ tên, không đăng nhập. Không gắn được với em nào
+   * nên em ấy vẫn nằm ở "chưa nộp" — cô cần thấy con số này để khỏi nhắc oan.
+   */
+  soKhachNop: number;
+}
+
+/** Ai đã nộp, ai chưa, từng bài giao vào lớp. Lớp của cô khác thì trả về rỗng. */
+export async function nopBaiCuaLop(teacherId: string, classId: string): Promise<BaiCuaLop[]> {
+  const { rows } = await pool.query(
+    `SELECT a.id, a.skill, COALESCE(a.label, a.title) AS ten, a.closes_at,
+            ${CON_MO_SQL} AS con_mo,
+            json_agg(json_build_object(
+              'studentId', m.student_id,
+              'ten', COALESCE((SELECT s.name FROM students s WHERE s.id = m.student_id), '(chưa có tên)'),
+              'daNop', ${DA_NOP_SQL})) AS hoc_vien,
+            ((SELECT count(*) FROM attempts t
+               WHERE t.assignment_id = a.id AND t.student_id IS NULL AND t.status = 'submitted')
+             + (SELECT count(*) FROM writing_submissions w
+                 WHERE w.assignment_id = a.id AND w.student_id IS NULL))::int AS so_khach
+       ${BAI_CUA_LOP_SQL}
+        AND c.id = $2 AND c.teacher_id = $1
+      GROUP BY a.id
+      ORDER BY a.created_at DESC`,
+    [teacherId, classId]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    skill: r.skill,
+    ten: r.ten,
+    hanNop: r.closes_at ? new Date(r.closes_at).toISOString() : null,
+    conMo: r.con_mo,
+    hocVien: (r.hoc_vien as BaiCuaLop["hocVien"]).sort((x, y) => x.ten.localeCompare(y.ten, "vi")),
+    soKhachNop: r.so_khach,
   }));
 }

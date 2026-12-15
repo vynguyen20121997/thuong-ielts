@@ -59,8 +59,8 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 | `/kiem-tra-kien-thuc/hoi-nhanh/[token]` | Câu hỏi nhanh: cô hỏi miệng, em điền ô | Xong |
 
 **`apps/admin` — giáo viên.** Giao bài · **Đề nội bộ** (cô tự soạn đề Reading và Writing, chỉ mở qua link giao) · bảng lớp trực tiếp (Socket qua Postgres
-`LISTEN/NOTIFY`) · chấm lại bài kiểm tra nền · **Học viên & học phí** (lớp, học phí,
-nhận xét riêng) · **Kết nối AI** (MCP cho agent giao bài) · **Từ vựng** và **Đề Writing** (soạn nội dung) · Hero, testimonial,
+`LISTEN/NOTIFY`) · chấm lại bài kiểm tra nền · **Học viên & học phí** (lớp, ai chưa nộp bài,
+học phí, nhận xét riêng) · **Kết nối AI** (MCP cho agent giao bài) · **Từ vựng** và **Đề Writing** (soạn nội dung) · Hero, testimonial,
 feedback.
 
 `/phong-luyen-tap/*` chỉ là rewrite sang `/kiem-tra-kien-thuc/*` (`next.config.mjs`) —
@@ -564,6 +564,11 @@ là có ngày lệch nhau. Bài không gắn lớp vẫn là link thường như
 lớp thuộc đúng cô (id lớp do client gửi) — trang admin lẫn MCP đi chung luật đó.
 `baiDuocGiaoCho` (packages/db) là nền của Góc học viên: chỉ lớp em CÒN học, chỉ
 bài giao từ ngày em vào lớp, bỏ câu hỏi nhanh. `check:giaolop` canh, đã phá cho đỏ.
+
+**"Ai được giao bài nào" và tỷ lệ nộp có MỘT bản ở `packages/db`**
+(`BAI_CUA_LOP_SQL`, `tyLeNop.ts`): Góc học viên và tab "Nộp bài" của cô cùng đọc, để
+hai bên không ra hai con số. Bài nộp bằng cách gõ tên khách không gắn được với em nào
+nên em vẫn bị ghi "chưa nộp"; tab ấy báo riêng số bài khách để cô khỏi nhắc oan.
 
 **Tỷ lệ nộp ở Góc học viên chỉ đếm bài ĐÃ TỚI HẠN** (đã nộp + đã đóng mà chưa
 nộp). Bài còn mở chưa làm không phải nợ: tính vào mẫu số là tỷ lệ tụt mỗi lần cô
