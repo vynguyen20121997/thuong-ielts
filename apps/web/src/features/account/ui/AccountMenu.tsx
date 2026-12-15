@@ -4,7 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { ChevronDown, History, LogOut, Target, UserRound,
+import {
+  ChevronDown,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Target,
+  UserRound,
   Wallet,
 } from "lucide-react";
 
@@ -149,6 +155,13 @@ export default function AccountMenu({
           </span>
         </div>
         <Link
+          href="/goc-hoc-vien"
+          className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-ink/80 hover:text-brand hover:bg-leaf/15 transition-colors"
+        >
+          <LayoutDashboard size={15} />
+          Góc học viên
+        </Link>
+        <Link
           href="/lich-su"
           className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-ink/80 hover:text-brand hover:bg-leaf/15 transition-colors"
         >
@@ -222,6 +235,15 @@ export default function AccountMenu({
             )}
           </div>
 
+          <Link
+            href="/goc-hoc-vien"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-ink/80 hover:bg-leaf/15 hover:text-brand transition-colors"
+          >
+            <LayoutDashboard size={15} />
+            Góc học viên
+          </Link>
           <Link
             href="/lich-su"
             role="menuitem"

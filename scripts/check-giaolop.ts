@@ -127,6 +127,24 @@ async function main() {
   const sauNop = await baiDuocGiaoCho(EM_X);
   kiem("bài chuyển sang đã nộp", sauNop[0]?.daNop === true, sauNop);
 
+  console.log("\n5) Trang Góc học viên");
+  const trang = async (ve: string) => {
+    const r = await fetch(`${WEB}/goc-hoc-vien`, { headers: { cookie: ve }, redirect: "manual" });
+    return { status: r.status, html: await r.text() };
+  };
+  const veY = `authjs.session-token=${await encode({
+    token: { sub: EM_Y, studentId: EM_Y, name: EM_Y },
+    secret: process.env.AUTH_SECRET!,
+    salt: "authjs.session-token",
+    maxAge: 3600,
+  })}`;
+  const tX = await trang(veEm);
+  kiem("em trong lớp thấy bài trên trang, kèm 'Đã nộp'", tX.status === 200 && tX.html.includes("check giao lớp") && tX.html.includes("Đã nộp"), tX.status);
+  const tY = await trang(veY);
+  kiem("em lớp khác mở trang không thấy bài đó", tY.status === 200 && !tY.html.includes("check giao lớp"), tY.status);
+  const khach = await trang("");
+  kiem("chưa đăng nhập thì bị đẩy sang đăng nhập", khach.status >= 300 && khach.status < 400, khach.status);
+
   await don();
   console.log("");
   if (hong) {

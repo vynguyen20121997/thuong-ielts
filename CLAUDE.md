@@ -51,6 +51,7 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 | `/kiem-tra-kien-thuc/speaking` | Thu âm + nói ra chữ, chấm đủ 4 tiêu chí từ audio (Gemini) | Xong |
 | `/hoc-tu-vung` | Anki giãn cách (SM-2) | Xong, kho gần rỗng |
 | `/hoc-phi` | Học phí + mã VietQR tự dựng | Xong |
+| `/goc-hoc-vien` | Bài cô giao theo hạn, tỷ lệ nộp, band gần nhất | Xong đợt 2; chưa có phân tích dạng câu |
 | `/vao/[token]` | Cửa vào bài cô giao, cho cả khách | Xong |
 | `/kiem-tra-kien-thuc/hoi-nhanh/[token]` | Câu hỏi nhanh: cô hỏi miệng, em điền ô | Xong |
 
@@ -557,6 +558,10 @@ là có ngày lệch nhau. Bài không gắn lớp vẫn là link thường như
 lớp thuộc đúng cô (id lớp do client gửi) — trang admin lẫn MCP đi chung luật đó.
 `baiDuocGiaoCho` (packages/db) là nền của Góc học viên: chỉ lớp em CÒN học, chỉ
 bài giao từ ngày em vào lớp, bỏ câu hỏi nhanh. `check:giaolop` canh, đã phá cho đỏ.
+
+**Tỷ lệ nộp ở Góc học viên chỉ đếm bài ĐÃ TỚI HẠN** (đã nộp + đã đóng mà chưa
+nộp). Bài còn mở chưa làm không phải nợ: tính vào mẫu số là tỷ lệ tụt mỗi lần cô
+giao bài mới. Band ở đó đi qua `listAttemptsByStudent` để tôn trọng che kết quả.
 
 **Câu hỏi nhanh là bài giao `skill = 'hoi-nhanh'`, một link cho cả buổi.** Mỗi
 lần cô bấm "Câu tiếp" là một dòng `quick_questions`; bài nộp ở `quick_answers`,
