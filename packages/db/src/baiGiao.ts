@@ -42,7 +42,10 @@ export interface BaiGiao {
   /** Lúc cô bấm mở kết quả cho cả lớp. */
   resultsOpenedAt: Date | null;
   isOpen: boolean;
+  /** Giờ link đóng — với bài giao cho lớp, đây cũng chính là HẠN NỘP. */
   closesAt: Date | null;
+  /** Lớp học được giao (`classes.id`). NULL = link thường, ai cầm link cũng vào. */
+  classId: string | null;
   createdAt: Date;
 }
 
@@ -64,6 +67,7 @@ function toBaiGiao(row: Record<string, unknown>): BaiGiao {
     resultsOpenedAt: (row.results_opened_at as Date) ?? null,
     isOpen: row.is_open as boolean,
     closesAt: (row.closes_at as Date) ?? null,
+    classId: (row.class_id as string) ?? null,
     createdAt: row.created_at as Date,
   };
 }
@@ -93,6 +97,10 @@ export async function taoBaiGiao(input: {
   showAnswers?: MucHien;
   /** Số giờ nữa thì link tự đóng. Không truyền thì mặc định 12 tiếng. */
   dongSauGio?: number;
+  /** Hạn nộp cụ thể. Có thì thắng `dongSauGio`. */
+  hanNop?: Date | null;
+  /** Lớp học được giao. Nơi gọi PHẢI kiểm lớp thuộc đúng cô trước. */
+  classId?: string | null;
 }): Promise<BaiGiao> {
   const id = crypto.randomUUID();
   const gio = Math.max(1, Math.min(24 * 30, Math.round(input.dongSauGio ?? 12)));
@@ -100,8 +108,9 @@ export async function taoBaiGiao(input: {
   const { rows } = await pool.query(
     `INSERT INTO assignments
        (id, teacher_id, skill, scope, target, title, label, share_token,
-        allow_guest, one_attempt, audience, show_score, show_answers, closes_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now() + make_interval(hours => $14::int))
+        allow_guest, one_attempt, audience, show_score, show_answers, closes_at, class_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
+             COALESCE($15::timestamptz, now() + make_interval(hours => $14::int)), $16)
      RETURNING *`,
     [
       id,
@@ -118,6 +127,8 @@ export async function taoBaiGiao(input: {
       input.showScore ?? "ngay",
       input.showAnswers ?? "ngay",
       gio,
+      input.hanNop ?? null,
+      input.classId ?? null,
     ]
   );
   return toBaiGiao(rows[0]);
@@ -288,4 +299,59 @@ export async function cachHienCuaLuot(
     showAnswers: rows[0].show_answers,
     resultsOpenedAt: rows[0].results_opened_at,
   });
+}
+
+/** Một dòng trong danh sách "bài được giao cho em". */
+export interface BaiCuaEm {
+  id: string;
+  shareToken: string;
+  skill: BaiGiao["skill"];
+  title: string;
+  label: string | null;
+  className: string;
+  hanNop: Date | null;
+  /** Còn nhận bài: link mở và chưa quá hạn. */
+  conMo: boolean;
+  /** Em đã nộp bài này chưa (trắc nghiệm ở `attempts`, Writing ở `writing_submissions`). */
+  daNop: boolean;
+}
+
+/**
+ * Bài cô giao cho các lớp em đang học — nền của Góc học viên.
+ *
+ * Chỉ lớp em CÒN học (`left_on IS NULL`) và chỉ bài giao sau ngày em vào lớp:
+ * em vào giữa khoá không phải gánh "chưa nộp" cho bài giao trước khi em tới.
+ * Câu hỏi nhanh bỏ ra ngoài — đó là hoạt động trong giờ, không phải bài tập.
+ */
+export async function baiDuocGiaoCho(studentId: string): Promise<BaiCuaEm[]> {
+  const { rows } = await pool.query(
+    `SELECT a.id, a.share_token, a.skill, a.title, a.label, c.name AS class_name,
+            a.closes_at,
+            (a.is_open AND (a.closes_at IS NULL OR a.closes_at > now())) AS con_mo,
+            (EXISTS (SELECT 1 FROM attempts t
+                      WHERE t.assignment_id = a.id AND t.student_id = $1
+                        AND t.status = 'submitted')
+             OR EXISTS (SELECT 1 FROM writing_submissions w
+                         WHERE w.assignment_id = a.id AND w.student_id = $1)) AS da_nop
+       FROM class_members m
+       JOIN classes c ON c.id = m.class_id AND c.is_active
+       JOIN assignments a ON a.class_id = m.class_id
+      WHERE m.student_id = $1
+        AND m.left_on IS NULL
+        AND a.skill <> 'hoi-nhanh'
+        AND a.created_at >= m.joined_on
+      ORDER BY a.closes_at NULLS LAST, a.created_at DESC`,
+    [studentId]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    shareToken: r.share_token,
+    skill: r.skill,
+    title: r.title,
+    label: r.label ?? null,
+    className: r.class_name,
+    hanNop: r.closes_at ?? null,
+    conMo: r.con_mo,
+    daNop: r.da_nop,
+  }));
 }

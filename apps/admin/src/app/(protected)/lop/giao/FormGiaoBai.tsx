@@ -20,11 +20,14 @@ interface De {
  * buổi dạy, nên chỉ giữ những gì thật sự đổi kết quả.
  */
 export default function FormGiaoBai({
+  lopHoc,
   noiBo,
   writing,
   reading,
   listening,
 }: {
+  /** Lớp học thật của cô. Rỗng thì ô chọn lớp không hiện. */
+  lopHoc: { id: string; ten: string }[];
   /** Đề nội bộ của cô — chỉ Reading, đứng đầu vì vừa soạn xong là để giao. */
   noiBo: De[];
   /** Đề Writing nội bộ của cô. Writing chỉ giao được đề nội bộ. */
@@ -46,6 +49,10 @@ export default function FormGiaoBai({
   const [hienDiem, setHienDiem] = useState<"ngay" | "khi_co_mo" | "khong">("ngay");
   const [hienDapAn, setHienDapAn] = useState<"ngay" | "khi_co_mo" | "khong">("ngay");
   const [gio, setGio] = useState(12);
+  // Giao vào lớp nào. Rỗng = link thường như trước.
+  const [lop, setLop] = useState("");
+  // Giá trị của <input type="datetime-local">, giờ máy của cô.
+  const [han, setHan] = useState("");
   const [dangGui, setDangGui] = useState(false);
   const [loi, setLoi] = useState<string | null>(null);
 
@@ -61,6 +68,10 @@ export default function FormGiaoBai({
 
   const tao = async () => {
     if (!target) return;
+    if (lop && !han) {
+      setLoi("Giao vào lớp thì cần hạn nộp.");
+      return;
+    }
     setDangGui(true);
     setLoi(null);
     try {
@@ -78,6 +89,9 @@ export default function FormGiaoBai({
           showScore: hienDiem,
           showAnswers: hienDapAn,
           dongSauGio: gio,
+          classId: lop || null,
+          // datetime-local không mang múi giờ; đổi sang ISO ngay tại máy cô.
+          hanNop: lop && han ? new Date(han).toISOString() : null,
         }),
       });
       if (!res.ok) {
@@ -195,6 +209,47 @@ export default function FormGiaoBai({
       />
       <GoiYLich chon={setNhan} />
 
+      {!hoiNhanh && lopHoc.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+          <label className="block">
+            <span className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">
+              Giao vào lớp <span className="font-medium text-[#1A1A1A]/35">— hiện trong Góc học viên</span>
+            </span>
+            <select
+              value={lop}
+              onChange={(e) => {
+                setLop(e.target.value);
+                setLoi(null);
+              }}
+              className="w-full rounded-xl border border-black/10 bg-white px-3 py-2.5 text-sm"
+            >
+              <option value="">Không gắn lớp — chỉ gửi link</option>
+              {lopHoc.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.ten}
+                </option>
+              ))}
+            </select>
+          </label>
+          {lop && (
+            <label className="block">
+              <span className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">
+                Hạn nộp <span className="font-medium text-[#1A1A1A]/35">— link đóng đúng lúc này</span>
+              </span>
+              <input
+                type="datetime-local"
+                value={han}
+                onChange={(e) => {
+                  setHan(e.target.value);
+                  setLoi(null);
+                }}
+                className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm"
+              />
+            </label>
+          )}
+        </div>
+      )}
+
       <label className="block text-xs font-bold text-[#1A1A1A]/50 mb-1.5">
         Sau khi nộp, học viên được xem
       </label>
@@ -221,6 +276,7 @@ export default function FormGiaoBai({
           Cho vào bằng cách gõ tên (không cần tài khoản)
         </label>
 
+        {!lop && (
         <label className="flex items-center gap-2 text-sm text-[#1A1A1A]/70">
           Tự đóng sau
           <input
@@ -233,6 +289,7 @@ export default function FormGiaoBai({
           />
           giờ
         </label>
+        )}
       </div>
 
       <button

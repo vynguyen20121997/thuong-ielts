@@ -81,7 +81,7 @@ async function main() {
   const init = await rpc(tA, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check", version: "1" } });
   kiem("initialize trả đúng phiên bản giao thức", init.body.result?.protocolVersion === "2025-06-18", init.body);
   const ds = await rpc(tA, "tools/list");
-  kiem("tools/list có đủ 8 tool", ds.body.result?.tools?.length === 8, ds.body.result?.tools?.map((t) => t.name));
+  kiem("tools/list có đủ 9 tool", ds.body.result?.tools?.length === 9, ds.body.result?.tools?.map((t) => t.name));
 
   console.log("\n2) Đi đường thuận: tạo đề Writing → giao → đọc kết quả");
   const deW = await tool(tA, "tao_de_writing", {

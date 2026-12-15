@@ -178,3 +178,23 @@ ALTER TABLE teachers ADD COLUMN IF NOT EXISTS bank_bin text;
 ALTER TABLE teachers ADD COLUMN IF NOT EXISTS bank_name text;
 ALTER TABLE teachers ADD COLUMN IF NOT EXISTS bank_account text;
 ALTER TABLE teachers ADD COLUMN IF NOT EXISTS bank_holder text;
+
+/*
+  ## Bài giao thuộc về một LỚP HỌC
+
+  Trước cột này, bài giao chỉ là một đường link: không ai biết em nào được
+  giao bài nào, nên không trả lời được "em đã nộp mấy bài, còn bài nào chưa
+  làm". Gắn bài giao vào lớp thì danh sách học viên của lớp chính là danh sách
+  người được giao.
+
+  Hạn nộp KHÔNG phải cột riêng: nó là `closes_at`, giờ link đóng. Hai mốc
+  "hạn nộp" và "giờ đóng" song song thì có ngày lệch nhau, mà học sinh chỉ cần
+  biết một mốc.
+
+  `ON DELETE SET NULL`: xoá lớp không được xoá bài giao — các lượt làm bài vẫn
+  trỏ vào nó. Bài giao mất lớp thì trở lại là một link thường.
+*/
+ALTER TABLE assignments
+  ADD COLUMN IF NOT EXISTS class_id text REFERENCES classes(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS assignments_class_idx
+  ON assignments (class_id, closes_at) WHERE class_id IS NOT NULL;

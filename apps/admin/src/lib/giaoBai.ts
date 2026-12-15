@@ -19,6 +19,37 @@ function mucHien(v: unknown): "ngay" | "khi_co_mo" | "khong" {
   return v === "khi_co_mo" || v === "khong" ? v : "ngay";
 }
 
+/**
+ * Lớp và hạn nộp — kiểm ở ĐÂY để trang admin lẫn agent MCP cùng một luật.
+ *
+ * Lớp phải của chính cô: id lớp do client gửi, không kiểm là cô A giao được
+ * bài vào lớp cô B và học sinh cô B thấy bài lạ trong Góc học viên.
+ */
+async function lopVaHan(
+  teacherId: string,
+  body: Record<string, unknown>
+): Promise<{ classId: string | null; hanNop: Date | null }> {
+  let classId: string | null = null;
+  if (typeof body.classId === "string" && body.classId) {
+    const { rows } = await pool.query(
+      "SELECT id FROM classes WHERE id = $1 AND teacher_id = $2 AND is_active",
+      [body.classId, teacherId]
+    );
+    if (!rows.length) throw new LoiGiao(404, "Không tìm thấy lớp này trong các lớp của cô.");
+    classId = rows[0].id;
+  }
+
+  let hanNop: Date | null = null;
+  if (typeof body.hanNop === "string" && body.hanNop) {
+    hanNop = new Date(body.hanNop);
+    if (Number.isNaN(hanNop.getTime())) throw new LoiGiao(400, "Hạn nộp không đọc được.");
+    if (hanNop.getTime() <= Date.now()) throw new LoiGiao(400, "Hạn nộp phải ở sau bây giờ.");
+    if (hanNop.getTime() > Date.now() + 90 * 24 * 3600 * 1000)
+      throw new LoiGiao(400, "Hạn nộp xa quá 90 ngày.");
+  }
+  return { classId, hanNop };
+}
+
 export async function giaoBai(
   teacherId: string,
   body: Record<string, unknown>
@@ -93,7 +124,10 @@ export async function giaoBai(
   if (!title) throw new LoiGiao(404, "Không tìm thấy đề này (hoặc đề chưa được duyệt).");
 
   const tenDe = String(title).replace(/ · Passage \d+.*$/, "");
+  const { classId, hanNop } = await lopVaHan(teacherId, body);
   const bai = await taoBaiGiao({
+    classId,
+    hanNop,
     teacherId,
     skill,
     scope,

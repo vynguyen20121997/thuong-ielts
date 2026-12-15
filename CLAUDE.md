@@ -27,6 +27,7 @@ npm run check:baigiao    # các chốt của bài giao: che kết quả, đóng 
 npm run check:noidung    # cô soạn ở admin -> học sinh thấy ở web (cần cả hai server)
 npm run check:mcp        # AI agent giao bài: token, cách ly giáo viên, đề AI soạn chờ duyệt (cần admin)
 npm run check:live       # nhịp realtime tới đúng bảng của cô chủ bài, không lọt sang cô khác (cần cả hai)
+npm run check:giaolop   # bài giao vào lớp: chỉ lớp của cô, chỉ em trong lớp thấy, nộp thì đếm (cần cả hai)
 npm run check:hoinhanh   # câu hỏi nhanh: đáp án kín, khoá là khoá, cô nào lo buổi nấy (cần cả hai)
 npm run migrate:class    # dựng bảng quản lý lớp, chạy lại nhiều lần vẫn an toàn
 npm run migrate          # tạo/cập nhật schema, chạy lại nhiều lần vẫn an toàn
@@ -549,6 +550,13 @@ khoá thì hai request chồng nhau đọc cùng một `reviews_count` rồi cù
 check:vocab` bắn 10 request cùng lúc để canh: đã thử gỡ `FOR UPDATE` và script
 báo hỏng ngay (đếm được 3/10 lượt), nên nó thật sự canh được chứ không phải
 một bài test luôn xanh.
+
+**Bài giao gắn vào LỚP HỌC qua `assignments.class_id`; hạn nộp CHÍNH LÀ
+`closes_at`.** Không có cột hạn nộp riêng: hai mốc "hạn" và "đóng link" song song
+là có ngày lệch nhau. Bài không gắn lớp vẫn là link thường như cũ. `giaoBai` kiểm
+lớp thuộc đúng cô (id lớp do client gửi) — trang admin lẫn MCP đi chung luật đó.
+`baiDuocGiaoCho` (packages/db) là nền của Góc học viên: chỉ lớp em CÒN học, chỉ
+bài giao từ ngày em vào lớp, bỏ câu hỏi nhanh. `check:giaolop` canh, đã phá cho đỏ.
 
 **Câu hỏi nhanh là bài giao `skill = 'hoi-nhanh'`, một link cho cả buổi.** Mỗi
 lần cô bấm "Câu tiếp" là một dòng `quick_questions`; bài nộp ở `quick_answers`,

@@ -54,6 +54,13 @@ export default async function TrangGiaoBai() {
     [teacherId]
   );
 
+  // Lớp học thật của cô (`/hoc-vien`) — chọn lớp thì bài hiện trong Góc học
+  // viên của mọi em trong lớp, kèm hạn nộp.
+  const { rows: lopHoc } = await pool.query(
+    `SELECT id, name FROM classes WHERE teacher_id = $1 AND is_active ORDER BY created_at DESC`,
+    [teacherId]
+  );
+
   const daGiao = await danhSachBaiGiao(teacherId);
 
   return (
@@ -65,6 +72,7 @@ export default async function TrangGiaoBai() {
       </p>
 
       <FormGiaoBai
+        lopHoc={lopHoc.map((r) => ({ id: r.id as string, ten: r.name as string }))}
         writing={writingNoiBo.map((r) => ({ target: r.target as string, title: r.title as string }))}
         noiBo={deNoiBo.map((r) => ({ target: r.target as string, title: r.title as string }))}
         reading={readingTests.map((r) => ({

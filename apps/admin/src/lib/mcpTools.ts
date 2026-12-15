@@ -173,6 +173,16 @@ async function ketQuaBaiGiao(teacherId: string, args: Json) {
 
 /* ── Ghi ─────────────────────────────────────────────────────────────────── */
 
+async function danhSachLopTool(teacherId: string) {
+  const { rows } = await pool.query(
+    `SELECT c.id, c.name,
+            (SELECT count(*)::int FROM class_members m WHERE m.class_id = c.id AND m.left_on IS NULL) AS so_hoc_vien
+       FROM classes c WHERE c.teacher_id = $1 AND c.is_active ORDER BY c.created_at DESC`,
+    [teacherId]
+  );
+  return { lop: rows.map((r) => ({ id: r.id, ten: r.name, soHocVien: r.so_hoc_vien })) };
+}
+
 async function giaoBaiTool(teacherId: string, args: Json) {
   try {
     const kq = await giaoBai(teacherId, {
@@ -184,6 +194,8 @@ async function giaoBaiTool(teacherId: string, args: Json) {
       showScore: args.hienDiem,
       showAnswers: args.hienDapAn,
       dongSauGio: typeof args.dongSauGio === "number" ? args.dongSauGio : 12,
+      classId: args.lop,
+      hanNop: args.hanNop,
     });
     return { id: kq.id, ten: kq.title, link: `${GOC_WEB()}/vao/${kq.token}`, ghiChu: "Gửi link này vào nhóm lớp." };
   } catch (err) {
@@ -313,9 +325,17 @@ export const TOOLS: McpTool[] = [
         hienDiem: { ...MUC_HIEN, default: "ngay", description: "Khi nào học sinh thấy điểm/band." },
         hienDapAn: { ...MUC_HIEN, default: "ngay", description: "Khi nào học sinh thấy đáp án đúng (không áp dụng Writing)." },
         dongSauGio: { type: "number", default: 12, description: "Số giờ nữa link tự đóng (1–720)." },
+        lop: { type: "string", description: "id lớp học (lấy từ danh_sach_lop). Có lớp thì bài hiện trong Góc học viên của mọi em trong lớp." },
+        hanNop: { type: "string", description: "Hạn nộp dạng ISO 8601, vd. '2026-12-20T23:59:00+07:00'. Có hạn nộp thì link đóng đúng lúc đó, bỏ qua dongSauGio." },
       },
     },
     chay: giaoBaiTool,
+  },
+  {
+    name: "danh_sach_lop",
+    description: "Các lớp học đang hoạt động của cô, kèm số học viên — để lấy `lop` cho giao_bai.",
+    inputSchema: { type: "object", properties: {} },
+    chay: danhSachLopTool,
   },
   {
     name: "tao_de_writing",

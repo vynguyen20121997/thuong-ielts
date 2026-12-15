@@ -41,7 +41,8 @@
     "check:noidung": "tsx scripts/check-noidung.ts",
     "check:mcp": "tsx scripts/check-mcp.ts",
     "check:hoinhanh": "tsx scripts/check-hoinhanh.ts",
-    "check:live": "tsx scripts/check-live.ts"
+    "check:live": "tsx scripts/check-live.ts",
+    "check:giaolop": "tsx scripts/check-giaolop.ts"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.8",
