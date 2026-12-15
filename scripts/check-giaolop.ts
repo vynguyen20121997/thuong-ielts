@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config({ path: "apps/web/.env.local" });
 dotenv.config({ path: "apps/admin/.env.local" });
+dotenv.config({ path: "apps/student/.env.local" });
 
 /*
   Bài giao gắn vào LỚP HỌC — nền của Góc học viên.
@@ -10,10 +11,11 @@ dotenv.config({ path: "apps/admin/.env.local" });
   - em chỉ thấy bài của lớp mình đang học — không thấy lớp khác, rời lớp thì thôi;
   - "đã nộp" đếm đúng lượt nộp của chính em, đi qua route nộp bài thật.
 
-  Cần cả hai dev server: web :2000 và admin :2100.
+  Cần cả ba dev server: web :2000, admin :2100, student :2200.
 */
 
 const WEB = process.env.CHECK_BASE_URL ?? "http://localhost:2000";
+const HOC = process.env.CHECK_STUDENT_URL ?? "http://localhost:2200";
 const ADMIN = process.env.CHECK_ADMIN_URL ?? "http://localhost:2100";
 const CO_A = "sim-gl-co-a";
 const CO_B = "sim-gl-co-b";
@@ -32,7 +34,7 @@ function kiem(ten: string, dat: boolean, thuc?: unknown) {
 }
 
 async function main() {
-  const { pool, baiDuocGiaoCho } = await import("@thuong-ielts/db");
+  const { pool, baiDuocGiaoCho, taoPhienHocVien, taoVe } = await import("@thuong-ielts/db");
   const { encode } = await import("@auth/core/jwt");
   const phien = await import("../apps/admin/src/lib/sessionToken.js");
 
@@ -128,22 +130,84 @@ async function main() {
   kiem("bài chuyển sang đã nộp", sauNop[0]?.daNop === true, sauNop);
 
   console.log("\n5) Trang Góc học viên");
-  const trang = async (ve: string) => {
-    const r = await fetch(`${WEB}/goc-hoc-vien`, { headers: { cookie: ve }, redirect: "manual" });
+  const trang = async (em: string | null, duong = "/bai-tap") => {
+    const r = await fetch(`${HOC}${duong}`, {
+      headers: em ? { cookie: `hoc_vien_session=${taoPhienHocVien(em)}` } : {},
+      redirect: "manual",
+    });
     return { status: r.status, html: await r.text() };
   };
-  const veY = `authjs.session-token=${await encode({
-    token: { sub: EM_Y, studentId: EM_Y, name: EM_Y },
-    secret: process.env.AUTH_SECRET!,
-    salt: "authjs.session-token",
-    maxAge: 3600,
-  })}`;
-  const tX = await trang(veEm);
+  const tX = await trang(EM_X);
   kiem("em trong lớp thấy bài trên trang, kèm 'Đã nộp'", tX.status === 200 && tX.html.includes("check giao lớp") && tX.html.includes("Đã nộp"), tX.status);
-  const tY = await trang(veY);
+  const tY = await trang(EM_Y);
   kiem("em lớp khác mở trang không thấy bài đó", tY.status === 200 && !tY.html.includes("check giao lớp"), tY.status);
-  const khach = await trang("");
+  const khach = await trang(null);
   kiem("chưa đăng nhập thì bị đẩy sang đăng nhập", khach.status >= 300 && khach.status < 400, khach.status);
+
+  console.log("\n6) Dạng câu hay sai");
+  const { rows: cau } = await pool.query(
+    `SELECT x->>'id' AS id FROM reading_tests t, jsonb_array_elements(t.questions) x WHERE t.slug LIKE 'cam15-test1-%'`,
+  );
+  const themLuot = (em: string, dung: boolean, phut: number, baiGiao: string | null) =>
+    pool.query(
+      `INSERT INTO attempts (id, skill, scope, target, title, student_id, assignment_id, submitted_at, total, correct, results, status)
+       VALUES (gen_random_uuid()::text,'reading','test','cam15-test1','check dạng câu',$1,$2, now() + make_interval(mins => $3::int),$4,$5,$6::jsonb,'submitted')`,
+      [em, baiGiao, phut, cau.length, dung ? cau.length : 0, JSON.stringify(cau.map((c, i) => ({ q: c.id, n: i + 1, ok: dung })))],
+    );
+  // Bỏ chú thích React chèn giữa các đoạn chữ để dò được "0/13 câu" liền mạch.
+  const chu = (html: string) => html.replace(/<!--.*?-->/g, "");
+
+  await themLuot(EM_Y, false, -20, null);
+  await themLuot(EM_Y, true, -10, null);
+  const dangY = chu((await trang(EM_Y, "/ket-qua")).html);
+  kiem("lần đầu sai hết thì hiện dạng câu 0%", /\b0\/\d+ câu · 0%/.test(dangY));
+  kiem("lần làm lại đúng hết KHÔNG được tính", !dangY.includes("· 100%") && !/ câu · [1-9]\d?%/.test(dangY));
+
+  const { rows: che } = await pool.query(
+    `INSERT INTO assignments (id, teacher_id, skill, scope, target, title, share_token, show_score, show_answers)
+     VALUES (gen_random_uuid()::text,$1,'reading','test','cam15-test1','check che',md5(random()::text),'khi_co_mo','ngay') RETURNING id`,
+    [CO_A],
+  );
+  await themLuot(EM_Z, false, -5, che[0].id);
+  const tZ = chu((await trang(EM_Z, "/ket-qua")).html);
+  kiem("buổi cô đang che điểm thì chưa lộ dạng câu nào", tZ.includes("Chưa đủ dữ liệu") && !/câu · \d+%/.test(tZ));
+  await pool.query("UPDATE assignments SET results_opened_at = now() WHERE id = $1", [che[0].id]);
+  const tZmo = chu((await trang(EM_Z, "/ket-qua")).html);
+  kiem("cô mở kết quả thì thống kê hiện ra", /\b0\/\d+ câu · 0%/.test(tZmo));
+
+  console.log("\n7) Đăng nhập từ web sang app học viên");
+  const di = (url: string, cookie = "") => fetch(url, { headers: { cookie }, redirect: "manual" });
+  const toi = (r: Response) => r.headers.get("location") ?? "";
+  const cookieDat = (r: Response, ten: string) =>
+    r.headers.getSetCookie().find((c) => c.startsWith(`${ten}=`) && !c.startsWith(`${ten}=;`))?.split(";")[0];
+
+  const moLuot = await di(`${HOC}/api/dang-nhap?next=%2Fket-qua`);
+  const ckState = cookieDat(moLuot, "hoc_vien_state") ?? "";
+  kiem("chưa đăng nhập ở web thì web đòi đăng nhập", toi(await di(toi(moLuot))).startsWith("/dang-nhap?next="), toi(moLuot));
+  const diVe = toi(await di(toi(moLuot), veEm));
+  kiem("đã đăng nhập ở web thì được trao vé về đúng app", diVe.startsWith(`${HOC}/api/vao?ve=`), diVe.slice(0, 60));
+  const vao = await di(diVe, ckState);
+  const ckPhien = cookieDat(vao, "hoc_vien_session") ?? "";
+  kiem("đổi vé xong quay lại đúng trang định vào", !!ckPhien && toi(vao) === "/ket-qua", toi(vao));
+  const trangVao = await di(`${HOC}/`, ckPhien);
+  kiem("phiên mới đúng là em đó", trangVao.status === 200 && (await trangVao.text()).includes(EM_X), trangVao.status);
+
+  const khongPhien = (r: Response) => !cookieDat(r, "hoc_vien_session");
+  kiem("vé dùng ở trình duyệt khác (không có state) bị từ chối", khongPhien(await di(diVe)));
+  const luotKhac = cookieDat(await di(`${HOC}/api/dang-nhap`), "hoc_vien_state") ?? "";
+  kiem("vé của lượt khác bị từ chối", khongPhien(await di(diVe, luotKhac)));
+  const st = ckState.split("=")[1].split(".")[0];
+  kiem("vé không đóng vai phiên được", (await di(`${HOC}/`, `hoc_vien_session=${taoVe(EM_X, st)}`)).status !== 200);
+  const [than, mac] = taoPhienHocVien(EM_X).split(".");
+  const gia = Buffer.from(Buffer.from(than, "base64url").toString().replace(EM_X, EM_Y)).toString("base64url");
+  kiem("sửa id trong phiên thì chữ ký hỏng", (await di(`${HOC}/`, `hoc_vien_session=${gia}.${mac}`)).status !== 200);
+  const gioThat = Date.now;
+  Date.now = () => gioThat() - 5 * 60_000;
+  const veCu = taoVe(EM_X, st);
+  Date.now = gioThat;
+  kiem("vé quá 60 giây bị từ chối", khongPhien(await di(`${HOC}/api/vao?ve=${veCu}`, ckState)));
+  const rangoai = await di(`${HOC}/api/dang-nhap?next=${encodeURIComponent("//evil.com")}`);
+  kiem("next trỏ ra ngoài bị bỏ", !(cookieDat(rangoai, "hoc_vien_state") ?? "").includes("evil"));
 
   await don();
   console.log("");

@@ -1,0 +1,67 @@
+/*
+  Token giao diện dùng chung cho trang chính và app học viên — nguồn sự thật
+  duy nhất. Đổi tông thì sửa ở đây, cả hai app đổi theo.
+*/
+@theme {
+  /*
+    Hai họ chữ nạp ở `layout.tsx` qua next/font. Không còn `--font-serif`:
+    cả site dùng một giọng chữ sans, chốt tháng 9/2026.
+
+    Cố tình KHÔNG khai `--font-serif` trỏ vào font sans cho tiện. Đã có hai
+    lần bài học: nó từng trỏ vào Outfit (một sans hình học) và 66 chỗ ghi
+    `font-serif` vẫn ra sans mà không ai nhận ra. Giờ nếu ai lỡ viết
+    `font-serif`, Tailwind rơi về Georgia — trông lạc ngay, thấy liền, sửa
+    liền. Lỗi ồn ào tốt hơn lỗi im lặng.
+  */
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-numeric), ui-monospace, monospace;
+
+  /*
+    Thang cỡ chữ. Trước đây có 11 cỡ px tuỳ biến (6px → 17px) chồng lên thang
+    Tailwind — khoảng 22 cỡ khác nhau trên cùng một web. Giờ mọi cỡ nhỏ đều rơi
+    vào một trong các bậc dưới đây; muốn cỡ khác thì thêm bậc, đừng viết px rời.
+
+    `--text-2xs` là bậc nhỏ nhất được phép. Nhãn 9px in hoa cũ vừa khó đọc vừa
+    là thứ khiến trang trông như sinh tự động.
+  */
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-2xs--line-height: 1.45;
+
+  /*
+    Bảng màu thương hiệu — nguồn sự thật duy nhất. Component dùng token
+    (bg-brand, text-leaf, bg-mist...) thay vì mã hex rời; muốn đổi tông cả
+    site thì sửa đúng chỗ này.
+
+    Hai màu chủ đạo (hệ hai tông xanh kiểu Wise):
+    - brand / brand-deep : xanh rêu đậm cho chữ, nút đậm, nền khối tối + hover
+    - leaf / leaf-dark   : xanh non cho CTA sáng, badge, khối trang trí + hover
+
+    Trung tính & nền:
+    - ink   : chữ than
+    - cream : nền kem (accent hover, khối giải thích trong luyện đề)
+    - mist / mist-2 / mist-3 : nền section (vinh danh–cảm nhận / phương pháp / công cụ)
+    - sage / sage-2 / sage-3 : nền thẻ, nút phụ, vòng icon nhạt dần theo số
+  */
+  --color-brand: #14532d;
+  --color-brand-deep: #052e16;
+  --color-leaf: #9fe870;
+  --color-leaf-dark: #86d65a;
+  /* xanh lá vừa: chữ tiêu đề lớn muốn nhạt hơn brand mà vẫn đọc được
+     trên nền trắng (4.9:1, đạt AA cả cho chữ thường). leaf/leaf-dark
+     quá sáng để làm màu chữ. */
+  --color-brand-soft: #2e7d42;
+  --color-ink: #1a1a1a;
+  --color-cream: #faf9f6;
+  --color-mist: #f3f4ef;
+  --color-mist-2: #f0f2ec;
+  --color-mist-3: #f7f8f1;
+  /* Màu cảnh báo/ưu tiên. Token hoá thay vì rải hex: bảng nhận xét và lộ
+     trình đều cần một sắc "chưa đạt" đọc được trên nền sáng, và đây là mục
+     CLAUDE.md đã ghi là còn thiếu. Cam đất 4.9:1 trên trắng. */
+  --color-warn: #b45309;
+  --color-warn-soft: #fdf6ee;
+
+  --color-sage: #edefe8;
+  --color-sage-2: #e4edde;
+  --color-sage-3: #dce8d5;
+}

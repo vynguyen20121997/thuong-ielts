@@ -71,3 +71,26 @@ export function tyLeNop(viec: Viec[]): { daNop: number; tong: number } {
   const quaHan = viec.filter((v) => v.trangThai === "qua-han").length;
   return { daNop, tong: daNop + quaHan };
 }
+
+/** Một dòng thống kê: kỹ năng × dạng câu. */
+export interface ThongKeDang {
+  skill: "reading" | "listening";
+  type: string;
+  tong: number;
+  dung: number;
+}
+
+/**
+ * Ít hơn ngần này câu thì tỷ lệ chỉ là nhiễu: sai 2/3 câu Matching Headings
+ * không nói được em yếu dạng đó. Thà không hiện còn hơn chỉ nhầm chỗ cần ôn.
+ */
+export const SO_CAU_TOI_THIEU = 5;
+
+/** Dạng câu đủ mẫu, tỷ lệ đúng thấp nhất lên đầu. */
+export function dangHaySai(ds: ThongKeDang[], toiDa = 5): (ThongKeDang & { tyLe: number })[] {
+  return ds
+    .filter((d) => d.tong >= SO_CAU_TOI_THIEU)
+    .map((d) => ({ ...d, tyLe: d.dung / d.tong }))
+    .sort((a, b) => a.tyLe - b.tyLe || b.tong - a.tong)
+    .slice(0, toiDa);
+}

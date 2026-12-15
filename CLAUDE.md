@@ -12,6 +12,8 @@ lại cấu trúc thư mục hay lịch sử git — những thứ đó tự tra
 ```bash
 npm install
 npm run dev:web          # http://localhost:2000
+npm run dev:admin        # http://localhost:2100
+npm run dev:student      # http://localhost:2200, cần web chạy cùng để đăng nhập
 npm run check:reading    # kiểm tra dữ liệu đề đọc trong DB
 npm run check:listening  # kiểm tra đề nghe (đáp án + audio theo section)
 npm run check:coverage   # còn thiếu đề nào, bộ nào
@@ -27,19 +29,20 @@ npm run check:baigiao    # các chốt của bài giao: che kết quả, đóng 
 npm run check:noidung    # cô soạn ở admin -> học sinh thấy ở web (cần cả hai server)
 npm run check:mcp        # AI agent giao bài: token, cách ly giáo viên, đề AI soạn chờ duyệt (cần admin)
 npm run check:live       # nhịp realtime tới đúng bảng của cô chủ bài, không lọt sang cô khác (cần cả hai)
-npm run check:giaolop   # bài giao vào lớp: chỉ lớp của cô, chỉ em trong lớp thấy, nộp thì đếm (cần cả hai)
+npm run check:giaolop   # bài giao vào lớp, góc học viên, trao vé đăng nhập web -> app học viên (cần cả ba)
 npm run check:hoinhanh   # câu hỏi nhanh: đáp án kín, khoá là khoá, cô nào lo buổi nấy (cần cả hai)
 npm run migrate:class    # dựng bảng quản lý lớp, chạy lại nhiều lần vẫn an toàn
 npm run migrate          # tạo/cập nhật schema, chạy lại nhiều lần vẫn an toàn
 ```
 
 Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản trị),
+`apps/student` (góc học viên), `packages/theme` (token màu/chữ cho web và student),
 `packages/db` (pool Postgres dùng chung). Cấu hình DB nằm ở `apps/web/.env.local`
 (xem `.env.example`). Máy dev đang chạy Windows; các script viết bằng `tsx`.
 
 ## Bản đồ — trang này có những gì
 
-Đọc mục này trước, rồi mới đọc phần quyết định bên dưới. Hai app, cùng một DB:
+Đọc mục này trước, rồi mới đọc phần quyết định bên dưới. Ba app, cùng một DB:
 
 **`apps/web` — học sinh.**
 
@@ -51,7 +54,7 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 | `/kiem-tra-kien-thuc/speaking` | Thu âm + nói ra chữ, chấm đủ 4 tiêu chí từ audio (Gemini) | Xong |
 | `/hoc-tu-vung` | Anki giãn cách (SM-2) | Xong, kho gần rỗng |
 | `/hoc-phi` | Học phí + mã VietQR tự dựng | Xong |
-| `/goc-hoc-vien` | Bài cô giao theo hạn, tỷ lệ nộp, band gần nhất | Xong đợt 2; chưa có phân tích dạng câu |
+| `/goc-hoc-vien` | Không phải trang: cửa trao vé sang `apps/student` | Xong |
 | `/vao/[token]` | Cửa vào bài cô giao, cho cả khách | Xong |
 | `/kiem-tra-kien-thuc/hoi-nhanh/[token]` | Câu hỏi nhanh: cô hỏi miệng, em điền ô | Xong |
 
@@ -62,6 +65,9 @@ feedback.
 
 `/phong-luyen-tap/*` chỉ là rewrite sang `/kiem-tra-kien-thuc/*` (`next.config.mjs`) —
 link cũ còn sống, đừng tưởng là hai bộ trang.
+
+**`apps/student` — góc học viên.** Tổng quan · Bài cô giao (theo hạn) · Kết quả (band,
+dạng câu hay sai, bài đã làm). Chỉ để XEM: làm bài, học phí, hồ sơ đều nối sang web.
 
 **`packages/`** — `db` (pool + hợp đồng dùng chung giữa hai app: `khoaLop`, `maDeTuSlug`,
 `banNhip`), `diagnostic` (chấm + lộ trình của bài kiểm tra nền).
@@ -134,7 +140,7 @@ Trình duyệt không phát được file Google Drive: Google trả trang HTML 
 có CORS. Server gọi server thì lấy được byte thật. Route này forward cả `Range` header,
 nếu không thì không tua được và Safari từ chối phát.
 
-**Màu sắc dùng token trong `@theme` (`apps/web/src/app/globals.css`), không viết hex
+**Màu sắc dùng token trong `@theme` (`packages/theme/theme.css`), không viết hex
 rời.** `bg-brand`, `text-leaf`, `bg-mist`... — đổi tông cả site chỉ sửa một chỗ. Đã
 từng có 798 chỗ hex rải trong 43 file, gộp về 12 token; đừng để mọc lại. Màu trạng
 thái (đúng/sai/cảnh báo) chưa token hoá, thấy tiện thì gộp nốt.
@@ -562,6 +568,26 @@ bài giao từ ngày em vào lớp, bỏ câu hỏi nhanh. `check:giaolop` canh,
 **Tỷ lệ nộp ở Góc học viên chỉ đếm bài ĐÃ TỚI HẠN** (đã nộp + đã đóng mà chưa
 nộp). Bài còn mở chưa làm không phải nợ: tính vào mẫu số là tỷ lệ tụt mỗi lần cô
 giao bài mới. Band ở đó đi qua `listAttemptsByStudent` để tôn trọng che kết quả.
+
+**"Dạng câu hay sai" chỉ tính LƯỢT ĐẦU của mỗi bài** (`thongKeDangCau`): làm lại
+là đã nhớ đáp án. Lọc buổi đang che kết quả phải đứng SAU bước chọn lượt đầu — lọc
+trước thì lượt làm lại được đôn lên thành "lượt đầu". Dưới 5 câu thì không hiện.
+
+**App học viên KHÔNG dùng chung cookie với web — web trao vé.** Web chạy ở
+`*.onrender.com`, nằm trong Public Suffix List nên trình duyệt cấm chia cookie giữa
+các tên miền con. Ở localhost dùng chung lại CHẠY (cookie không phân biệt cổng), nên
+ai "đơn giản hoá" về chung cookie sẽ chỉ thấy hỏng khi đã lên thật. Cách làm ở
+`packages/db/src/veHocVien.ts`: vé 60 giây gắn `state` của đúng trình duyệt, đổi lấy
+phiên 12 giờ. Phiên ngắn có chủ đích: hết hạn thì vào lại không phải gõ gì, còn để
+dài thì đăng xuất ở web rồi mà app kia vẫn mở. Vé hỏng thì dừng ở trang báo, không
+tự thử lại (tránh vòng lặp).
+
+Deploy cần `STUDENT_APP_SECRET` GIỐNG NHAU ở web và student, `STUDENT_URL` ở web,
+`WEB_URL` ở student. Cả ba đọc lúc chạy, không nhúng lúc build.
+
+**`listAttemptsByStudent` ở `packages/db`, chỉ lấy lượt đã nộp.** Web và app học viên
+đọc chung để luật che điểm có một bản. Trước đây nó lấy cả lượt đang làm dở nên
+`/lich-su` hiện bài chưa nộp thành 0 câu đúng.
 
 **Câu hỏi nhanh là bài giao `skill = 'hoi-nhanh'`, một link cho cả buổi.** Mỗi
 lần cô bấm "Câu tiếp" là một dòng `quick_questions`; bài nộp ở `quick_answers`,

@@ -154,13 +154,14 @@ export default function AccountMenu({
             )}
           </span>
         </div>
-        <Link
+        {/* <a>: đường này đẩy sang app khác tên miền, Link tải trước sẽ hỏng. */}
+        <a
           href="/goc-hoc-vien"
           className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-ink/80 hover:text-brand hover:bg-leaf/15 transition-colors"
         >
           <LayoutDashboard size={15} />
           Góc học viên
-        </Link>
+        </a>
         <Link
           href="/lich-su"
           className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-ink/80 hover:text-brand hover:bg-leaf/15 transition-colors"
@@ -235,7 +236,8 @@ export default function AccountMenu({
             )}
           </div>
 
-          <Link
+          {/* <a>: đường này đẩy sang app khác tên miền, Link tải trước sẽ hỏng. */}
+        <a
             href="/goc-hoc-vien"
             role="menuitem"
             onClick={() => setOpen(false)}
@@ -243,7 +245,7 @@ export default function AccountMenu({
           >
             <LayoutDashboard size={15} />
             Góc học viên
-          </Link>
+          </a>
           <Link
             href="/lich-su"
             role="menuitem"

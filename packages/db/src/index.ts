@@ -68,3 +68,9 @@ export * from "./baiGiao";
 
 // Câu hỏi nhanh — admin đẩy câu/khoá/đọc bảng, web cho học sinh đọc câu và nộp.
 export * from "./hoiNhanh";
+
+// Lượt làm bài của một học viên — web và app học viên cùng đọc.
+export * from "./luotLam";
+
+// Vé đăng nhập từ web sang app học viên.
+export * from "./veHocVien";
