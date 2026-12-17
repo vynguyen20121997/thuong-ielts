@@ -30,6 +30,7 @@ npm run check:noidung    # cô soạn ở admin -> học sinh thấy ở web (c�
 npm run check:mcp        # AI agent giao bài: token, cách ly giáo viên, đề AI soạn chờ duyệt (cần admin)
 npm run check:live       # nhịp realtime tới đúng bảng của cô chủ bài, không lọt sang cô khác (cần cả hai)
 npm run check:giaolop   # bài giao vào lớp, góc học viên, trao vé đăng nhập web -> app học viên (cần cả ba)
+npm run check:lotrinh   # xin lộ trình -> cô gửi -> em làm, chặng khoá không lộ (cần cả ba; --chi=luat|web|admin|hoc)
 npm run check:hoinhanh   # câu hỏi nhanh: đáp án kín, khoá là khoá, cô nào lo buổi nấy (cần cả hai)
 npm run migrate:class    # dựng bảng quản lý lớp, chạy lại nhiều lần vẫn an toàn
 npm run migrate          # tạo/cập nhật schema, chạy lại nhiều lần vẫn an toàn
@@ -48,7 +49,7 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 
 | Đường dẫn | Là gì | Trạng thái |
 |---|---|---|
-| `/kiem-tra-nen-tang-ielts` | Bài kiểm tra nền 53 câu + Writing 15 phút, ra lộ trình theo tháng | Xong |
+| `/kiem-tra-nen-tang-ielts` | Bài kiểm tra nền 53 câu + Writing 15 phút, ra nhận xét + khung lộ trình, rồi mời nhận lộ trình riêng | Xong |
 | `/kiem-tra-kien-thuc/reading` `/listening` | Luyện đề có bấm giờ, chấm ở server | Xong |
 | `/kiem-tra-kien-thuc/writing` | Luyện Task 2: checklist, band 4 tiêu chí, 5 mục hướng dẫn | Xong, 2/5 mục cần model sinh văn bản |
 | `/kiem-tra-kien-thuc/speaking` | Thu âm + nói ra chữ, chấm đủ 4 tiêu chí từ audio (Gemini) | Xong |
@@ -58,7 +59,7 @@ Monorepo npm workspaces: `apps/web` (trang chính), `apps/admin` (trang quản t
 | `/vao/[token]` | Cửa vào bài cô giao, cho cả khách | Xong |
 | `/kiem-tra-kien-thuc/hoi-nhanh/[token]` | Câu hỏi nhanh: cô hỏi miệng, em điền ô | Xong |
 
-**`apps/admin` — giáo viên.** Giao bài · **Đề nội bộ** (cô tự soạn đề Reading và Writing, chỉ mở qua link giao) · bảng lớp trực tiếp (Socket qua Postgres
+**`apps/admin` — giáo viên.** **Người mới** (`/nguoi-moi`: ai xin lộ trình, soạn và gửi, theo dõi học thử) · Giao bài · **Đề nội bộ** (cô tự soạn đề Reading và Writing, chỉ mở qua link giao) · bảng lớp trực tiếp (Socket qua Postgres
 `LISTEN/NOTIFY`) · chấm lại bài kiểm tra nền · **Học viên & học phí** (lớp, ai chưa nộp bài,
 học phí, nhận xét riêng) · **Kết nối AI** (MCP cho agent giao bài) · **Từ vựng** và **Đề Writing** (soạn nội dung) · Hero, testimonial,
 feedback.
@@ -66,7 +67,7 @@ feedback.
 `/phong-luyen-tap/*` chỉ là rewrite sang `/kiem-tra-kien-thuc/*` (`next.config.mjs`) —
 link cũ còn sống, đừng tưởng là hai bộ trang.
 
-**`apps/student` — góc học viên.** Tổng quan · Bài cô giao (theo hạn) · Kết quả (band,
+**`apps/student` — góc học viên.** Tổng quan · Lộ trình (cô gửi riêng) · Bài cô giao (theo hạn) · Kết quả (band,
 dạng câu hay sai, bài đã làm). Chỉ để XEM: làm bài, học phí, hồ sơ đều nối sang web.
 
 **`packages/`** — `db` (pool + hợp đồng dùng chung giữa hai app: `khoaLop`, `maDeTuSlug`,
@@ -593,6 +594,26 @@ Deploy cần `STUDENT_APP_SECRET` GIỐNG NHAU ở web và student, `STUDENT_URL
 **`listAttemptsByStudent` ở `packages/db`, chỉ lấy lượt đã nộp.** Web và app học viên
 đọc chung để luật che điểm có một bản. Trước đây nó lấy cả lượt đang làm dở nên
 `/lich-su` hiện bài chưa nộp thành 0 câu đúng.
+
+**Lộ trình riêng (`guide_paths`) là đường biến người làm test thành học viên.** Em xin ở
+trang kết quả (đăng nhập Google + số Zalo) → cô sửa bản máy soạn, chọn bài chặng đầu, gửi →
+em làm ở Góc học viên. Những điều đã chốt:
+
+- **Trang kết quả cố ý chỉ hiện khung** (tên chặng, kỹ năng, số tháng). Đích, các bước, mốc
+  kiểm tra là phần cô gửi; bày ra ở đó là hết lý do xin lộ trình. Kế hoạch 4 tuần đã gỡ.
+- **Lộ trình là BẢN CHỤP.** `phases` chép nguyên lúc gửi: đổi luật ở `packages/diagnostic` không
+  sửa lộ trình đã gửi. Mỗi em một dòng (`UNIQUE student_id`), `ON CONFLICT` là trọng tài khi hai
+  cô cùng bấm gửi.
+- **"Chờ gửi / học thử / đã vào lớp" SUY RA, không lưu** (`nhomCua`): có lớp đang học thì mọi
+  chặng mở, rời lớp thì khoá lại. Không có nút "mở chặng".
+- **Bài của lộ trình là dòng `assignments` có `path_id` + `phase_id`**, đi chung `giaoBai`. Cầm
+  link không đủ: mọi cửa vào bài đều qua `duocVaoBaiRieng` (đúng em, chặng đang mở).
+- **`loTrinhCuaEm` cắt nội dung chặng khoá ở server.** Trang nào tự đọc `guide_paths` là lộ.
+- **Số Zalo nằm ở lượt làm bài, KHÔNG ghi vào `students.phone`** — em đưa số để nhận lộ trình,
+  không phải để sửa hồ sơ. Máy không tự nhắn ai: cô chép lời nhắn rồi tự gửi.
+
+Deploy admin cần thêm `NEXT_PUBLIC_STUDENT_URL` (nhúng LÚC BUILD): thiếu thì lời nhắn Zalo
+mang link `localhost:2200`.
 
 **Câu hỏi nhanh là bài giao `skill = 'hoi-nhanh'`, một link cho cả buổi.** Mỗi
 lần cô bấm "Câu tiếp" là một dòng `quick_questions`; bài nộp ở `quick_answers`,
