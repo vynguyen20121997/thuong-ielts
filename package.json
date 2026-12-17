@@ -45,7 +45,8 @@
     "check:mcp": "tsx scripts/check-mcp.ts",
     "check:hoinhanh": "tsx scripts/check-hoinhanh.ts",
     "check:live": "tsx scripts/check-live.ts",
-    "check:giaolop": "tsx scripts/check-giaolop.ts"
+    "check:giaolop": "tsx scripts/check-giaolop.ts",
+    "check:lotrinh": "tsx scripts/check-lotrinh.ts"
   },
   "devDependencies": {
     "@types/adm-zip": "^0.5.8",

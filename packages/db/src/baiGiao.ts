@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { PoolClient } from "pg";
 
 import { pool } from "./index";
 
@@ -46,6 +47,9 @@ export interface BaiGiao {
   closesAt: Date | null;
   /** Lớp học được giao (`classes.id`). NULL = link thường, ai cầm link cũng vào. */
   classId: string | null;
+  /** Bài riêng của một lộ trình học thử (`guide_paths.id`) và chặng của nó. */
+  pathId: string | null;
+  phaseId: string | null;
   createdAt: Date;
 }
 
@@ -68,6 +72,8 @@ function toBaiGiao(row: Record<string, unknown>): BaiGiao {
     isOpen: row.is_open as boolean,
     closesAt: (row.closes_at as Date) ?? null,
     classId: (row.class_id as string) ?? null,
+    pathId: (row.path_id as string) ?? null,
+    phaseId: (row.phase_id as string) ?? null,
     createdAt: row.created_at as Date,
   };
 }
@@ -101,16 +107,22 @@ export async function taoBaiGiao(input: {
   hanNop?: Date | null;
   /** Lớp học được giao. Nơi gọi PHẢI kiểm lớp thuộc đúng cô trước. */
   classId?: string | null;
+  /** Bài riêng của một lộ trình: có `pathId` thì phải có `phaseId`, không có lớp. */
+  pathId?: string | null;
+  phaseId?: string | null;
+  /** Kết nối của transaction đang mở, khi bài phải sống chết cùng thứ khác. */
+  db?: Pick<PoolClient, "query">;
 }): Promise<BaiGiao> {
   const id = crypto.randomUUID();
   const gio = Math.max(1, Math.min(24 * 30, Math.round(input.dongSauGio ?? 12)));
 
-  const { rows } = await pool.query(
+  const { rows } = await (input.db ?? pool).query(
     `INSERT INTO assignments
        (id, teacher_id, skill, scope, target, title, label, share_token,
-        allow_guest, one_attempt, audience, show_score, show_answers, closes_at, class_id)
+        allow_guest, one_attempt, audience, show_score, show_answers, closes_at, class_id,
+        path_id, phase_id)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,
-             COALESCE($15::timestamptz, now() + make_interval(hours => $14::int)), $16)
+             COALESCE($15::timestamptz, now() + make_interval(hours => $14::int)), $16, $17, $18)
      RETURNING *`,
     [
       id,
@@ -129,6 +141,8 @@ export async function taoBaiGiao(input: {
       gio,
       input.hanNop ?? null,
       input.classId ?? null,
+      input.pathId ?? null,
+      input.phaseId ?? null,
     ]
   );
   return toBaiGiao(rows[0]);
@@ -193,7 +207,8 @@ export async function danhSachBaiGiao(teacherId: string): Promise<
               + (SELECT count(*) FROM writing_submissions w WHERE w.assignment_id = a.id) AS da_nop
        FROM assignments a
        LEFT JOIN attempts t ON t.assignment_id = a.id
-      WHERE a.teacher_id = $1
+      -- Bài riêng của lộ trình xem ở trang "Người mới", để đây là ngập danh sách.
+      WHERE a.teacher_id = $1 AND a.path_id IS NULL
       GROUP BY a.id
       ORDER BY a.created_at DESC
       LIMIT 100`,
@@ -308,7 +323,10 @@ export interface BaiCuaEm {
   skill: BaiGiao["skill"];
   title: string;
   label: string | null;
+  /** Tên lớp, hoặc "Lộ trình riêng". */
   className: string;
+  /** Chặng của lộ trình, khi là bài lộ trình. */
+  phaseId: string | null;
   hanNop: Date | null;
   /** Còn nhận bài: link mở và chưa quá hạn. */
   conMo: boolean;
@@ -340,14 +358,52 @@ const DA_NOP_SQL = `(EXISTS (SELECT 1 FROM attempts t
              OR EXISTS (SELECT 1 FROM writing_submissions w
                          WHERE w.assignment_id = a.id AND w.student_id = m.student_id))`;
 
-/** Bài cô giao cho các lớp em đang học — nền của Góc học viên. */
+/**
+ * Em đang ở một lớp nào đó. Không xét `is_active`: lớp lưu trữ là học xong
+ * khoá, không phải nghỉ học, nên không được khoá lộ trình của em lại.
+ */
+export const DANG_O_LOP_SQL = `EXISTS (SELECT 1 FROM class_members cm
+                      WHERE cm.student_id = m.student_id AND cm.left_on IS NULL)`;
+
+/**
+ * Nhánh thứ hai của luật trên: bài riêng của một lộ trình học thử. `m` ở đây
+ * là `guide_paths` để dùng lại được `DA_NOP_SQL`.
+ *
+ * Chặng đầu luôn mở; chặng sau mở khi em đã vào lớp. Bài ĐÃ NỘP thì còn mãi,
+ * kể cả khi chặng khoá lại.
+ */
+const BAI_LO_TRINH_SQL = `
+       FROM guide_paths m
+       JOIN assignments a ON a.path_id = m.id
+      WHERE (a.phase_id = m.phases->0->>'id' OR ${DANG_O_LOP_SQL} OR ${DA_NOP_SQL})`;
+
+/**
+ * Em này có được vào bài này không. Bài thường thì ai cũng qua — các luật về
+ * khách, lớp đã kiểm ở chỗ khác. Bài lộ trình thì chỉ đúng một em.
+ */
+export async function duocVaoBaiRieng(bai: BaiGiao, studentId: string | null): Promise<boolean> {
+  if (!bai.pathId) return true;
+  if (!studentId) return false;
+  const { rows } = await pool.query(
+    `SELECT 1 ${BAI_LO_TRINH_SQL} AND a.id = $1 AND m.student_id = $2`,
+    [bai.id, studentId],
+  );
+  return rows.length > 0;
+}
+
+/** Mọi bài cô giao cho em: của các lớp đang học, và của lộ trình riêng. */
 export async function baiDuocGiaoCho(studentId: string): Promise<BaiCuaEm[]> {
   const { rows } = await pool.query(
-    `SELECT a.id, a.share_token, a.skill, a.title, a.label, c.name AS class_name,
-            a.closes_at, ${CON_MO_SQL} AS con_mo, ${DA_NOP_SQL} AS da_nop
+    `SELECT a.id, a.share_token, a.skill, a.title, a.label, c.name AS class_name, a.phase_id,
+            a.closes_at, a.created_at, ${CON_MO_SQL} AS con_mo, ${DA_NOP_SQL} AS da_nop
        ${BAI_CUA_LOP_SQL}
         AND m.student_id = $1 AND c.is_active
-      ORDER BY a.closes_at NULLS LAST, a.created_at DESC`,
+     UNION ALL
+     SELECT a.id, a.share_token, a.skill, a.title, a.label, 'Lộ trình riêng', a.phase_id,
+            a.closes_at, a.created_at, ${CON_MO_SQL}, ${DA_NOP_SQL}
+       ${BAI_LO_TRINH_SQL}
+        AND m.student_id = $1
+      ORDER BY closes_at NULLS LAST, created_at DESC`,
     [studentId]
   );
   return rows.map((r) => ({
@@ -357,6 +413,7 @@ export async function baiDuocGiaoCho(studentId: string): Promise<BaiCuaEm[]> {
     title: r.title,
     label: r.label ?? null,
     className: r.class_name,
+    phaseId: r.phase_id ?? null,
     hanNop: r.closes_at ?? null,
     conMo: r.con_mo,
     daNop: r.da_nop,

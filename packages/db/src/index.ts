@@ -74,3 +74,7 @@ export * from "./luotLam";
 
 // Vé đăng nhập từ web sang app học viên.
 export * from "./veHocVien";
+
+// Lộ trình học thử — admin gửi, web chặn người lạ, app học viên đọc.
+export * from "./loTrinhKieu";
+export * from "./loTrinh";

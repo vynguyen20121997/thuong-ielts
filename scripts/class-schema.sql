@@ -198,3 +198,55 @@ ALTER TABLE assignments
   ADD COLUMN IF NOT EXISTS class_id text REFERENCES classes(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS assignments_class_idx
   ON assignments (class_id, closes_at) WHERE class_id IS NOT NULL;
+
+/*
+  ## Lộ trình học thử
+
+  Một bạn làm xong bài kiểm tra nền rồi xin lộ trình: lượt test được gắn với
+  tài khoản, kèm số Zalo để cô nhắn. Số này CHƯA xác minh nên để ở đây, không
+  ghi vào `students.phone` — cột ấy UNIQUE và dùng để đăng nhập OTP.
+*/
+ALTER TABLE diagnostic_attempts
+  ADD COLUMN IF NOT EXISTS student_id text REFERENCES students(id) ON DELETE SET NULL;
+ALTER TABLE diagnostic_attempts ADD COLUMN IF NOT EXISTS zalo text;
+ALTER TABLE diagnostic_attempts ADD COLUMN IF NOT EXISTS requested_at timestamptz;
+CREATE INDEX IF NOT EXISTS diagnostic_attempts_student_idx
+  ON diagnostic_attempts (student_id, requested_at DESC) WHERE student_id IS NOT NULL;
+
+/*
+  Chỉ có dòng khi cô ĐÃ gửi — không có cột trạng thái. `phases` là bản chụp sau
+  khi cô sửa: đổi luật trong `roadmap.ts` không được làm đổi thứ cô đã gửi.
+*/
+CREATE TABLE IF NOT EXISTS guide_paths (
+  id text PRIMARY KEY,
+  student_id text NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+  teacher_id text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+  attempt_hash text,
+  target text NOT NULL DEFAULT '',
+  message text NOT NULL DEFAULT '',
+  phases jsonb NOT NULL,
+  rules_version text,
+  sent_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+/* Dấu "Không học", chung cho mọi cô. Hết hiệu lực khi em gửi yêu cầu mới sau đó. */
+CREATE TABLE IF NOT EXISTS lead_dismissals (
+  student_id text PRIMARY KEY REFERENCES students(id) ON DELETE CASCADE,
+  teacher_id text NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE assignments
+  ADD COLUMN IF NOT EXISTS path_id text REFERENCES guide_paths(id) ON DELETE CASCADE;
+ALTER TABLE assignments ADD COLUMN IF NOT EXISTS phase_id text;
+CREATE INDEX IF NOT EXISTS assignments_path_idx ON assignments (path_id) WHERE path_id IS NOT NULL;
+
+/* Bài riêng không bao giờ nằm trong một lớp, và luôn biết mình thuộc chặng nào. */
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'assignments_path_check') THEN
+    ALTER TABLE assignments ADD CONSTRAINT assignments_path_check
+      CHECK (path_id IS NULL OR (class_id IS NULL AND phase_id IS NOT NULL));
+  END IF;
+END $$;

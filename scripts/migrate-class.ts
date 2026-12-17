@@ -18,7 +18,7 @@ async function main() {
   const { rows } = await pool.query(
     `SELECT table_name FROM information_schema.tables
       WHERE table_schema='public'
-        AND table_name IN ('classes','class_members','tuition_payments','student_notes')
+        AND table_name IN ('classes','class_members','tuition_payments','student_notes','guide_paths','lead_dismissals')
       ORDER BY table_name`,
   );
   console.log("Đã có:", rows.map((r) => r.table_name).join(", "));
