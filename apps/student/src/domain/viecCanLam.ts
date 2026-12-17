@@ -13,6 +13,8 @@ export interface BaiGiaoVao {
   title: string;
   label: string | null;
   className: string;
+  /** Chặng của lộ trình riêng; bài giao cho lớp thì không có. */
+  phaseId: string | null;
   hanNop: Date | null;
   conMo: boolean;
   daNop: boolean;

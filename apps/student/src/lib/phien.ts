@@ -26,7 +26,8 @@ export function duongDanAnToan(raw: string | null | undefined): string {
 export interface HocVien {
   id: string;
   ten: string;
-  mucTieu: number | null;
+  /** Band em tự khai; chưa khai thì mượn mục tiêu của lộ trình, nguyên văn ("8.5+"). */
+  mucTieu: string | null;
 }
 
 /** `cache`: khung trang và trang con cùng hỏi, chỉ tốn một lần đọc DB. */
@@ -34,8 +35,10 @@ export const hocVienHienTai = cache(async (): Promise<HocVien | null> => {
   const id = docPhienHocVien((await cookies()).get(COOKIE_PHIEN)?.value);
   if (!id) return null;
   const { rows } = await pool.query(
-    `SELECT s.id, s.name, p.target_band
-       FROM students s LEFT JOIN student_profiles p ON p.student_id = s.id
+    `SELECT s.id, s.name, p.target_band, g.target AS muc_tieu_lo_trinh
+       FROM students s
+       LEFT JOIN student_profiles p ON p.student_id = s.id
+       LEFT JOIN guide_paths g ON g.student_id = s.id
       WHERE s.id = $1`,
     [id]
   );
@@ -43,7 +46,7 @@ export const hocVienHienTai = cache(async (): Promise<HocVien | null> => {
   return {
     id: rows[0].id,
     ten: rows[0].name ?? "Học viên",
-    mucTieu: rows[0].target_band === null ? null : Number(rows[0].target_band),
+    mucTieu: rows[0].target_band === null ? rows[0].muc_tieu_lo_trinh || null : Number(rows[0].target_band).toFixed(1),
   };
 });
 

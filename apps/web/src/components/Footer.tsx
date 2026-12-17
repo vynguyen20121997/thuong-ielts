@@ -1,3 +1,4 @@
+import { ZALO_CO_THUONG } from "@thuong-ielts/db/src/lienHe";
 import Link from "next/link";
 import { ArrowRight, GraduationCap, QrCode, Mail } from "lucide-react";
 import NavigationButtonLabel from "./NavigationButtonLabel";
@@ -137,10 +138,10 @@ export default function Footer() {
                 />
               </a>
               <a
-                href="https://zalo.me/0783836912"
+                href={`https://zalo.me/${ZALO_CO_THUONG}`}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Nhắn tin qua Zalo 0783836912"
+                aria-label={`Nhắn tin qua Zalo ${ZALO_CO_THUONG}`}
                 className="h-11 w-11 rounded-full bg-sage-3 flex items-center justify-center text-brand transition-colors hover:bg-leaf"
               >
                 <img

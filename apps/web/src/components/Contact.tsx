@@ -1,5 +1,6 @@
 "use client";
 
+import { ZALO_CO_THUONG } from "@thuong-ielts/db/src/lienHe";
 import { useState, FormEvent, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -99,12 +100,12 @@ export default function Contact() {
                     Số điện thoại (Zalo)
                   </h4>
                   <a
-                    href="https://zalo.me/0783836912"
+                    href={`https://zalo.me/${ZALO_CO_THUONG}`}
                     target="_blank"
                     rel="noreferrer"
                     className="font-mono font-bold text-sm text-ink hover:text-brand"
                   >
-                    0783836912
+                    {ZALO_CO_THUONG}
                   </a>
                 </div>
               </div>

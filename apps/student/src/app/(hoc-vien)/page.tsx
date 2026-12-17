@@ -40,7 +40,7 @@ export default async function TongQuan() {
         />
         <So
           nhan="Mục tiêu"
-          so={hv.mucTieu?.toFixed(1) ?? "—"}
+          so={hv.mucTieu ?? "—"}
           phu={hv.mucTieu ? "band Overall" : "chưa đặt, vào Hồ sơ để đặt"}
         />
       </dl>
@@ -60,7 +60,7 @@ export default async function TongQuan() {
           <Trong>
             {viec.length
               ? "Bạn đã làm hết bài đang mở. "
-              : "Chưa có bài nào giao cho lớp của bạn. Bài cô giao sẽ hiện ở đây kèm hạn nộp. "}
+              : "Chưa có bài nào cô giao cho bạn. Bài cô giao sẽ hiện ở đây kèm hạn nộp. "}
             <a href={`${WEB_URL}/phong-luyen-tap`} className="font-bold text-brand underline">
               Tự luyện một đề
             </a>

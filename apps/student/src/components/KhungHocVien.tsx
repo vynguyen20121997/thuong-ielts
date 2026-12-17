@@ -10,6 +10,7 @@ import {
   ListTodo,
   LogOut,
   Menu,
+  Route,
   Target,
   Wallet,
   X,
@@ -23,6 +24,7 @@ type Muc = { nhan: string; href: string; icon: LucideIcon };
 
 const TRONG_APP: Muc[] = [
   { nhan: "Tổng quan", href: "/", icon: LayoutDashboard },
+  { nhan: "Lộ trình", href: "/lo-trinh", icon: Route },
   { nhan: "Bài cô giao", href: "/bai-tap", icon: ListTodo },
   { nhan: "Kết quả", href: "/ket-qua", icon: ChartNoAxesColumn },
 ];
