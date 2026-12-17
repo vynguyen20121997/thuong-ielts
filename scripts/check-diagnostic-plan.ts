@@ -19,6 +19,7 @@ import {
   grade,
   mismatchedAnswerIds,
   monthsUntilExam,
+  roadmapToText,
 } from '@thuong-ielts/diagnostic';
 
 const at = new Date('2026-09-22T00:00:00Z');
@@ -53,6 +54,16 @@ for (const target of TARGETS) {
   assert.ok(rm.phases.some(p=>p.skills.includes('Writing')&&p.skills.includes('Speaking')), `${target}: thiếu chặng Writing/Speaking`);
   assert.ok(rm.phases.every((p,i)=>i===0||p.startMonth===rm.phases[i-1].endMonth+1), `${target}: chặng không liền mạch`);
   assert.ok(!JSON.stringify(rm).includes('sẽ lên band'), `${target}: hứa tăng band`);
+}
+
+// --- bản tải về chỉ có khung; chi tiết từng chặng là phần cô Thương soạn rồi gửi
+{
+  const rm = buildRoadmap(report, valid, at);
+  const chu = roadmapToText(rm).join('\n');
+  for (const p of rm.phases) {
+    assert.ok(chu.includes(p.title), `thiếu tên chặng ${p.id}`);
+    assert.ok(!chu.includes(p.steps[0]) && !chu.includes(p.checkpoint), `lộ chi tiết chặng ${p.id}`);
+  }
 }
 
 // --- học ít hơn thì lộ trình DÀI ra, không phải ngắn đi

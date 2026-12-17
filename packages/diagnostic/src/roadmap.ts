@@ -459,6 +459,10 @@ export function buildRoadmap(
   };
 }
 
+/**
+ * Bản chữ để tải về. Chỉ có khung: đích, các bước và mốc kiểm tra của từng
+ * chặng là thứ cô Thương xem, sửa rồi gửi riêng cho từng người.
+ */
 export function roadmapToText(roadmap: Roadmap): string[] {
   const pct = (n: number) => Math.round(n * 100) + "%";
   return [
@@ -480,13 +484,8 @@ export function roadmapToText(roadmap: Roadmap): string[] {
       .join("\n"),
     ...roadmap.phases.map((p) =>
       [
-        `Chặng ${p.startMonth === p.endMonth ? `tháng ${p.startMonth}` : `tháng ${p.startMonth}–${p.endMonth}`} · ${p.title} (${p.skills.join(", ")})`,
-        p.subtitle,
-        `Đích: ${p.aim}`,
-        `Vì sao: ${p.because}`,
-        ...(p.areas.length ? [`Nội dung ưu tiên: ${listNames(p.areas)}`] : []),
-        ...p.steps.map((s, i) => `${i + 1}. ${s}`),
-        `Mốc kiểm tra: ${p.checkpoint}`,
+        `Chặng ${p.startMonth === p.endMonth ? `tháng ${p.startMonth}` : `tháng ${p.startMonth}–${p.endMonth}`} · ${p.title}`,
+        `${p.months} tháng · ${p.skills.join(", ")}`,
       ].join("\n"),
     ),
     ...roadmap.notes,

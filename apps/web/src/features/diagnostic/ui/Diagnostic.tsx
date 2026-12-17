@@ -32,7 +32,6 @@ import ExamQuestionNavigator from "../../practice/ui/ExamQuestionNavigator";
 import AudioPlayer from "./AudioPlayer";
 import BusyOverlay from "../../../components/BusyOverlay";
 import WritingReport from "./WritingReport";
-import StudyPlan from "./StudyPlan";
 import Roadmap from "./Roadmap";
 import Verdict from "./Verdict";
 import NhanLoTrinh from "./NhanLoTrinh";
@@ -263,7 +262,6 @@ export default function Diagnostic() {
     deadline = useRef(0),
     pendingSubmit = useRef(false),
     lastWarn = useRef(0);
-  const progressState = useRef<Record<string, boolean>>({});
   const essayWords = countWords(essay);
   /** Chưa có đề, hoặc chưa biết lượt cũ đã nộp chưa — hai thứ đều chặn vào bài. */
   const loading = !paper || resuming;
@@ -332,7 +330,6 @@ export default function Diagnostic() {
     }
   }
   function apply(data: Session) {
-    progressState.current = data.progress ?? {};
     setEssay(data.essay ?? "");
     setWriting(data.writing ?? null);
     setSession(data);
@@ -676,34 +673,6 @@ export default function Diagnostic() {
       w.issues.includes(issue) ? w : { ...w, issues: [...w.issues, issue] },
     );
   }, []);
-  /*
-    Lộ trình và kế hoạch 4 tuần cùng ghi vào một bản đồ tiến độ, và mỗi lần
-    tick là ghi đè cả bản đồ. Nhận vào một ô chứ không nhận cả bản đồ: hai ô
-    tick liền nhau trong cùng một nhịp render đều đọc ra `progress` cũ, gửi
-    lên thì lần sau xoá mất lần trước. `progressState` giữ bản mới nhất ngay
-    trong lúc gọi, không chờ React render lại.
-  */
-  /*
-    Đổi thời lượng tự học: chia lại khối lượng mỗi buổi và co giãn lộ trình,
-    KHÔNG đụng tới điểm hay nhận xét — điểm nằm trong `result` đã chấm xong.
-  */
-  function setDailyMinutes(dailyMinutes: number) {
-    setProfile((p) => ({ ...p, dailyMinutes }));
-    setSession((s) =>
-      s ? { ...s, profile: { ...s.profile, dailyMinutes } } : s,
-    );
-    void api("study-time", { dailyMinutes }).catch(() =>
-      setNotice("Chưa lưu được thời lượng học. Kiểm tra kết nối rồi chọn lại."),
-    );
-  }
-  function saveProgress(key: string, value: boolean) {
-    const progress = { ...progressState.current, [key]: value };
-    progressState.current = progress;
-    setSession((s) => (s ? { ...s, progress } : s));
-    void api("progress", { progress }).catch(() =>
-      setNotice("Chưa lưu được tiến độ. Kiểm tra kết nối rồi đánh dấu lại."),
-    );
-  }
   async function start() {
     setBusy(true);
     setMessage("");
@@ -1108,7 +1077,7 @@ export default function Diagnostic() {
               </strong>{" "}
               của từng kĩ năng và nhận{" "}
               <strong className="font-semibold text-brand">
-                kế hoạch tự học trong 4 tuần
+                lộ trình riêng do cô Thương xem và gửi
               </strong>{" "}
               để{" "}
               <strong className="font-semibold text-brand">
@@ -1288,7 +1257,7 @@ export default function Diagnostic() {
                 ))}
               </select>
               <span className="text-2xs font-normal text-ink/60">
-                Chưa rõ thì kế hoạch lấy mặc định 30 phút/ngày, 6 ngày/tuần.
+                Chưa rõ thì lộ trình lấy mặc định 30 phút/ngày, 6 ngày/tuần.
               </span>
             </label>
           </div>
@@ -1305,7 +1274,7 @@ export default function Diagnostic() {
               />
               <span>
                 Tôi đồng ý cho Thương Hồ’s Class lưu thông tin và kết quả bài
-                làm để chấm bài, tạo báo cáo và kế hoạch học.{" "}
+                làm để chấm bài và tạo báo cáo.{" "}
                 <Link
                   href="/kiem-tra-nen-tang-ielts/bao-mat"
                   target="_blank"
@@ -1331,7 +1300,7 @@ export default function Diagnostic() {
               />
               <span>
                 Tôi muốn nhận tư vấn lộ trình và thông tin khóa học. Không chọn
-                mục này vẫn xem được đầy đủ kết quả.
+                mục này vẫn xem được điểm và nhận xét.
               </span>
             </label>
           </div>
@@ -2443,19 +2412,20 @@ export default function Diagnostic() {
             </p>
           )}
           <div className="my-6 flex flex-wrap gap-2 print:hidden">
-            {(["report", "plan", "answers"] as const).map((t, i) => (
+            {/* Mã và nhãn đi liền một cặp: từng tách hai mảng và gắn chéo hai tab. */}
+            {(
+              [
+                ["report", "Nhận xét chi tiết"],
+                ["answers", "Đáp án & lời giải"],
+                ["plan", "Lộ trình"],
+              ] as const
+            ).map(([t, nhan]) => (
               <button
                 key={t}
                 className={`diag-tab ${resultTab === t ? "active" : ""}`}
                 onClick={() => setResultTab(t)}
               >
-                {
-                  [
-                    "Nhận xét chi tiết",
-                    "Đáp án & lời giải",
-                    "Lộ trình & kế hoạch",
-                  ][i]
-                }
+                {nhan}
               </button>
             ))}
             <button
@@ -2493,19 +2463,6 @@ export default function Diagnostic() {
                       ...roadmapToText(roadmap),
                     ];
                   })(),
-                  "KẾ HOẠCH TỰ HỌC 4 TUẦN ĐẦU",
-                  ...Array.from(
-                    document.querySelectorAll("[data-study-plan] section"),
-                  ).map((s) =>
-                    [
-                      s.querySelector("h3")?.textContent,
-                      ...Array.from(s.querySelectorAll("article")).map((a) =>
-                        Array.from(a.querySelectorAll("label,p,li"))
-                          .map((e) => e.textContent)
-                          .join("\n"),
-                      ),
-                    ].join("\n\n"),
-                  ),
                 ];
                 const blob = new Blob(["\uFEFF" + lines.join("\n\n")], {
                   type: "text/plain;charset=utf-8",
@@ -2513,12 +2470,12 @@ export default function Diagnostic() {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = "bao-cao-va-ke-hoach-ielts.txt";
+                a.download = "nhan-xet-ielts.txt";
                 a.click();
                 URL.revokeObjectURL(url);
               }}
             >
-              Tải nhận xét & kế hoạch học
+              Tải nhận xét
             </button>
           </div>
           {
@@ -2744,24 +2701,6 @@ export default function Diagnostic() {
                 profile={profile}
                 startedAt={session.startedAt}
                 rulesVersion={session.rulesVersion}
-                progress={session.progress}
-                onProgress={saveProgress}
-              />
-              <div className="mb-5 mt-12 border-t border-brand/15 pt-8">
-                <h2 className="text-2xl font-bold text-brand">
-                  Bốn tuần đầu, chi tiết từng buổi
-                </h2>
-                <p className="mt-2 text-ink/70">
-                  Phần này chỉ dựa trên các câu bạn vừa làm, để bắt đầu chặng
-                  đầu tiên ngay hôm nay. Lộ trình dài tới mục tiêu nằm bên trên.
-                </p>
-              </div>
-              <StudyPlan
-                report={session.result}
-                profile={profile}
-                progress={session.progress}
-                onProgress={saveProgress}
-                onDailyMinutes={setDailyMinutes}
               />
             </div>
           }

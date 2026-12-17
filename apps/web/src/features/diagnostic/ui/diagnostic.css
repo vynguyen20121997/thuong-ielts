@@ -1935,12 +1935,6 @@
   font-style: normal;
   font-weight: 700;
 }
-.diag-rm-because {
-  margin-top: 9px;
-  color: color-mix(in srgb, var(--color-ink) 65%, transparent);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
 .diag-rm-facts {
   display: flex;
   flex-wrap: wrap;
@@ -2239,7 +2233,6 @@
   color: #fff;
   text-align: left;
   font-family: inherit;
-  cursor: pointer;
   clip-path: polygon(
     0 0,
     calc(100% - var(--rm-notch)) 0,
@@ -2254,9 +2247,6 @@
 /* Nền đã sáng thì chữ trắng hết đọc được: đảo sang xanh đậm. */
 .diag-rm-step[data-light] .diag-rm-banner {
   color: var(--color-brand-deep);
-}
-.diag-rm-banner:hover {
-  filter: brightness(1.06);
 }
 .diag-rm-banner-top {
   display: flex;
@@ -2276,10 +2266,6 @@
   font-weight: 800;
   line-height: 1.25;
 }
-.diag-rm-step.is-open .diag-rm-banner {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-}
 /*
   Chữ phải nằm gọn trong nửa trái của cột. Banner của chặng kế tiếp thấp hơn
   một nấc nhưng vẫn phủ lên dải y của phần mô tả này, nên mô tả tràn sang phải
@@ -2296,7 +2282,7 @@
 }
 /*
   Chỉ ĐOẠN MÔ TẢ phải né: banner của chặng kế tiếp thấp hơn một nấc nên chỉ
-  phủ lên phần đầu của body. Nhãn kỹ năng và ô tick nằm thấp hơn vùng đó, bó
+  phủ lên phần đầu của body. Nhãn kỹ năng nằm thấp hơn vùng đó, bó
   chúng lại nữa thì mỗi nhãn rơi xuống một dòng.
 */
 .diag-rm-step-body > p {
@@ -2306,10 +2292,6 @@
   color: color-mix(in srgb, var(--color-ink) 72%, transparent);
   font-size: var(--text-sm);
   line-height: 1.5;
-}
-.diag-rm-step.is-done .diag-rm-step-body p {
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--color-ink) 65%, transparent);
 }
 .diag-rm-skills {
   display: flex;
@@ -2325,99 +2307,6 @@
   font-size: var(--text-2xs);
   font-style: normal;
   font-weight: 700;
-}
-.diag-rm-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: color-mix(in srgb, var(--color-ink) 65%, transparent);
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-.diag-rm-check input {
-  width: 19px;
-  height: 19px;
-  flex: none;
-  accent-color: var(--color-brand);
-}
-
-/* Chi tiết nằm ngoài dải nên chiếm trọn chiều ngang, không bó trong một cột. */
-.diag-rm-detail {
-  padding: 18px 20px;
-  border: 1px solid var(--color-sage-3);
-  border-radius: 16px;
-  background: var(--color-mist-3);
-}
-.diag-rm-detail h4 {
-  margin-bottom: 10px;
-  color: var(--color-brand);
-  font-size: 16px;
-  font-weight: 800;
-}
-.diag-rm-aim,
-.diag-rm-checkpoint {
-  font-size: var(--text-sm);
-  line-height: 1.65;
-}
-.diag-rm-aim b,
-.diag-rm-checkpoint b {
-  color: var(--color-brand);
-}
-.diag-rm-checkpoint {
-  margin-top: 14px;
-  padding: 10px 13px;
-  border-radius: 11px;
-  background: var(--color-sage-2);
-}
-.diag-rm-because {
-  margin-top: 9px;
-  color: color-mix(in srgb, var(--color-ink) 65%, transparent);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
-.diag-rm-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 13px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.diag-rm-chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--color-sage-3);
-  border-radius: 99px;
-  background: #fff;
-  font-size: var(--text-2xs);
-  font-weight: 650;
-}
-.diag-rm-chips li b {
-  font-family: var(--font-mono);
-  font-weight: 800;
-}
-.diag-rm-chips li[data-level="0"] {
-  border-color: color-mix(in srgb, var(--color-warn) 45%, transparent);
-}
-.diag-rm-chips li[data-level="2"] {
-  background: var(--color-sage-2);
-}
-.diag-rm-steps {
-  list-style: decimal;
-  display: grid;
-  gap: 6px;
-  margin: 13px 0 0 20px;
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
-.diag-rm-progress {
-  color: color-mix(in srgb, var(--color-ink) 65%, transparent);
-  font-size: var(--text-sm);
-  font-weight: 650;
 }
 .diag-rm-notes summary {
   color: var(--color-brand);
@@ -2475,17 +2364,15 @@
       0 calc(100% - var(--rm-notch))
     );
   }
-  .diag-rm-step-body {
+  .diag-rm-step-body,
+  .diag-rm-step:not(:first-child) .diag-rm-step-body {
     padding: 0 4px;
   }
 }
 @media print {
-  .diag-rm-check {
-    display: none !important;
-  }
   /*
     In ra thì bậc thang và nền màu chỉ tốn mực: dải quay dọc, banner thành một
-    dòng viền đơn, và mọi chặng mở sẵn chi tiết.
+    dòng viền đơn.
   */
   .diag-rm-flow {
     grid-auto-flow: row;
@@ -2505,9 +2392,6 @@
     background: none;
     color: #000;
     clip-path: none;
-  }
-  .diag-rm-detail {
-    break-inside: avoid;
   }
   .diag-rm-hero {
     color: #000;

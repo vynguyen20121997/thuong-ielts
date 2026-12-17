@@ -1,6 +1,6 @@
 "use client";
 import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   BookOpen,
   Compass,
@@ -21,8 +21,8 @@ import { RULES_VERSION } from "../domain/rules";
   dải băng uốn khúc chỉ là các khung bo tròn hở một bên xếp chồng: thuần CSS,
   in ra PDF vẫn đủ chặng, không thêm byte JS nào.
 
-  Mặc định mỗi chặng chỉ hiện số, tên, kỹ năng và số tuần. Chi tiết nằm sau một
-  cú bấm — học sinh nhìn thấy cả lộ trình trước, đọc chữ sau.
+  Mỗi chặng chỉ hiện số tháng, tên và kỹ năng. Chi tiết từng chặng là phần cô
+  Thương soạn rồi gửi riêng (xem `NhanLoTrinh`), không bày ra ở đây.
 */
 const ICONS: Record<string, typeof Compass> = {
   foundation: BookOpen,
@@ -38,29 +38,17 @@ export default function Roadmap({
   profile,
   startedAt,
   rulesVersion,
-  progress,
-  onProgress,
 }: {
   report: Report;
   profile: Profile;
   startedAt: string;
   rulesVersion: string | null;
-  progress: Record<string, boolean>;
-  onProgress: (key: string, value: boolean) => void;
 }) {
   const roadmap = useMemo(
     () => buildRoadmap(report, profile, new Date(startedAt)),
     [report, profile, startedAt],
   );
-  const [open, setOpen] = useState<string | null>(null);
   const pct = (n: number) => Math.round(n * 100);
-  const done = roadmap.phases.filter((p) => progress[`roadmap-${p.id}`]).length;
-  /* Tên tháng thật, để học sinh đối chiếu ngay với lịch của mình. */
-  const monthName = (offset: number) => {
-    const d = new Date(startedAt);
-    d.setMonth(d.getMonth() + offset - 1);
-    return d.toLocaleDateString("vi-VN", { month: "numeric", year: "numeric" });
-  };
 
   return (
     <div className="diag-rm">
@@ -127,10 +115,7 @@ export default function Roadmap({
         */}
         <ol className="diag-rm-flow">
           {roadmap.phases.map((phase, i) => {
-            const key = `roadmap-${phase.id}`;
-            const checked = !!progress[key];
             const Icon = ICONS[phase.id] ?? Compass;
-            const isOpen = open === phase.id;
             /* 0 ở chặng đầu → 1 ở chặng cuối; chữ đảo màu khi nền đã sáng. */
             const t =
               roadmap.phases.length > 1 ? i / (roadmap.phases.length - 1) : 0;
@@ -138,9 +123,7 @@ export default function Roadmap({
             return (
               <li
                 key={phase.id}
-                className={`diag-rm-step${checked ? " is-done" : ""}${
-                  isOpen ? " is-open" : ""
-                }`}
+                className="diag-rm-step"
                 style={
                   {
                     "--i": i,
@@ -150,12 +133,7 @@ export default function Roadmap({
                 data-light={light ? "" : undefined}
                 data-last={i === roadmap.phases.length - 1 ? "" : undefined}
               >
-                <button
-                  type="button"
-                  className="diag-rm-banner"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpen(isOpen ? null : phase.id)}
-                >
+                <div className="diag-rm-banner">
                   <span className="diag-rm-banner-top">
                     <Icon size={15} strokeWidth={2.4} aria-hidden="true" />
                     <em>
@@ -165,82 +143,21 @@ export default function Roadmap({
                     </em>
                   </span>
                   <b>{phase.title}</b>
-                </button>
+                </div>
 
                 <div className="diag-rm-step-body">
-                  <p>{phase.subtitle}</p>
+                  <p>{phase.months} tháng</p>
                   <span className="diag-rm-skills">
                     {phase.skills.map((skill) => (
                       <i key={skill}>{skill}</i>
                     ))}
                   </span>
-                  <label className="diag-rm-check">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => onProgress(key, e.target.checked)}
-                    />
-                    <span>Đã xong</span>
-                  </label>
                 </div>
               </li>
             );
           })}
         </ol>
-
-        {/*
-          Chi tiết mở ra ở NGOÀI dải, rộng cả hàng: cột của một chặng chỉ rộng
-          bằng một phần sáu màn hình, nhét bốn đoạn văn vào đó thì không đọc
-          được. In ra thì mở hết, không phụ thuộc chặng nào đang chọn.
-        */}
-        {roadmap.phases.map((phase, i) => {
-          const isOpen = open === phase.id;
-          return (
-            <div
-              key={phase.id}
-              className={`diag-rm-detail${isOpen ? "" : " diag-print-only"}`}
-            >
-              <h4>
-                Chặng {i + 1} · {phase.title}
-              </h4>
-              <p className="diag-rm-aim">
-                <b>Đích:</b> {phase.aim}
-              </p>
-              <p className="diag-rm-because">
-                {phase.because} Rơi vào khoảng{" "}
-                {phase.startMonth === phase.endMonth
-                  ? monthName(phase.startMonth)
-                  : `${monthName(phase.startMonth)} – ${monthName(phase.endMonth)}`}
-                .
-              </p>
-              {phase.areas.length > 0 && (
-                <ul className="diag-rm-chips">
-                  {phase.areas.map((a) => (
-                    <li key={a.id} data-level={a.level}>
-                      {a.name}
-                      <b>
-                        {a.correct}/{a.total}
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <ol className="diag-rm-steps">
-                {phase.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <p className="diag-rm-checkpoint">
-                <b>Qua chặng khi:</b> {phase.checkpoint}
-              </p>
-            </div>
-          );
-        })}
       </div>
-
-      <p className="diag-rm-progress">
-        Đã xong {done}/{roadmap.phases.length} chặng.
-      </p>
 
       <details className="diag-rm-notes">
         <summary>Đọc trước khi dùng lộ trình này</summary>
