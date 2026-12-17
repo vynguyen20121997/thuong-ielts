@@ -21,3 +21,9 @@ export function hanMacDinh(ngay: number): string {
   d.setHours(23, 59, 0, 0);
   return choODatGio(d);
 }
+
+/** Link trong tin Zalo. Bản thật mà thiếu cấu hình thì trả null: thà báo cô còn hơn gửi link chết. */
+export function linkGocHocVien(goc: string | undefined, banThat: boolean): string | null {
+  if (!goc && banThat) return null;
+  return `${(goc || "http://localhost:2200").replace(/\/$/, "")}/lo-trinh`;
+}

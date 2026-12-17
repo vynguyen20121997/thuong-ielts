@@ -47,6 +47,11 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      # Góc học viên: web trao vé đăng nhập sang đó. Khoá phải GIỐNG HỆT bên student.
+      - key: STUDENT_URL
+        sync: false
+      - key: STUDENT_APP_SECRET
+        sync: false
 
   - type: web
     name: thuong-ielts-admin
@@ -93,6 +98,9 @@ services:
       # Gốc chính trang admin này, để MCP trả về link duyệt đề / xem bài nộp
       # và trang "Kết nối AI" hiện đúng địa chỉ MCP.
       - key: ADMIN_URL
+        sync: false
+      # Link Góc học viên trong tin Zalo gửi người mới. Cũng nhúng LÚC BUILD.
+      - key: NEXT_PUBLIC_STUDENT_URL
         sync: false
 
   # Hai việc dọn dẹp, chung một cron cho đỡ thêm một service:

@@ -6,14 +6,14 @@ import { docNguoiMoi } from "../../../../lib/nguoiMoi";
 import { teacherHienTai } from "../../../../lib/phien";
 import { BaDiem } from "../DanhSachNguoiMoi";
 import NutKhongHoc from "../NutKhongHoc";
-import { docLuc, docZalo } from "../hienThi";
+import { docLuc, docZalo, linkGocHocVien } from "../hienThi";
 import BaiDaGiao from "./BaiDaGiao";
 import SoanLoTrinh from "./SoanLoTrinh";
 import TinNhan from "./TinNhan";
 
 export const dynamic = "force-dynamic";
 
-const GOC_HOC_VIEN = (process.env.NEXT_PUBLIC_STUDENT_URL ?? "http://localhost:2200").replace(/\/$/, "");
+const LINK = linkGocHocVien(process.env.NEXT_PUBLIC_STUDENT_URL, process.env.NODE_ENV === "production");
 const NUT = "inline-flex min-h-11 items-center rounded-full border border-black/15 px-5 text-sm font-bold text-[#1A1A1A] hover:border-[#14532D]";
 
 /** Một người mới: kết quả test, lộ trình cô soạn, và bài bạn ấy đã làm. */
@@ -88,7 +88,7 @@ export default async function TrangMotNguoiMoi({ params }: { params: Promise<{ i
 
       {daGui && (
         <>
-          <TinNhan ten={ct.ten} zalo={ct.zalo} link={`${GOC_HOC_VIEN}/lo-trinh`} />
+          <TinNhan ten={ct.ten} zalo={ct.zalo} link={LINK} />
           <BaiDaGiao studentId={ct.studentId} chang={ct.chang} bai={ct.bai} de={de} dangOLop={ct.dangOLop} />
         </>
       )}

@@ -53,7 +53,9 @@ export default async function LoTrinh() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-ink sm:text-3xl">Lộ trình tới IELTS {lt.target}</h1>
+      <h1 className="text-2xl font-bold text-ink sm:text-3xl">
+        {/^\d/.test(lt.target) ? `Lộ trình tới IELTS ${lt.target}` : "Lộ trình của bạn"}
+      </h1>
       <p className="mt-1.5 text-sm text-ink/70">Cô Thương gửi ngày {ngayVN(new Date(lt.sentAt))}</p>
       {lt.message && (
         <p className="mt-5 whitespace-pre-line break-words rounded-2xl bg-sage-2 px-5 py-4 text-sm leading-relaxed text-ink">

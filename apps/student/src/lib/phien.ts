@@ -38,7 +38,7 @@ export const hocVienHienTai = cache(async (): Promise<HocVien | null> => {
     `SELECT s.id, s.name, p.target_band, g.target AS muc_tieu_lo_trinh
        FROM students s
        LEFT JOIN student_profiles p ON p.student_id = s.id
-       LEFT JOIN guide_paths g ON g.student_id = s.id
+       LEFT JOIN guide_paths g ON g.student_id = s.id AND g.target ~ '^[0-9]'
       WHERE s.id = $1`,
     [id]
   );

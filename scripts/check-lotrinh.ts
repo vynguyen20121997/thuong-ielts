@@ -67,6 +67,10 @@ const chang = (id: string, ten: string, biMat: string) => ({
 async function phanLuat(db: Db) {
   const { pool, baiDuocGiaoCho, nopBaiCuaLop, loTrinhCuaEm, duocVaoBaiRieng, taoBaiGiao, nhomCua } = db;
   console.log("1) Luật giao bài");
+  const { linkGocHocVien } = await import("../apps/admin/src/app/(protected)/nguoi-moi/hienThi");
+  kiem("bản thật thiếu cấu hình thì không có link localhost", linkGocHocVien?.(undefined, true) === null);
+  kiem("có cấu hình thì ra đúng trang lộ trình", linkGocHocVien?.("https://hv.vidu/", true) === "https://hv.vidu/lo-trinh");
+  kiem("máy dev vẫn dùng localhost", linkGocHocVien?.(undefined, false) === "http://localhost:2200/lo-trinh");
   const pathId = "sim-lt-path";
   await pool.query(
     `INSERT INTO guide_paths (id, student_id, teacher_id, target, message, phases)
@@ -324,7 +328,7 @@ async function phanAdmin(db: Db) {
   r = await gui(coA, may, [{ skill: "reading", target: "cam15-test1" }]);
   kiem("thiếu hạn nộp thì 400", r.status === 400, r.body);
   r = await gui(coA, may, [bai("cam15-test1"), bai("cam99-test9")]);
-  kiem("một đề không có thật thì 404, nói rõ đề nào", r.status === 404 && String(r.body.error).includes("cam99-test9"), r.body);
+  kiem("một đề không có thật thì 404, nói rõ đề nào", r.status === 404 && String(r.body.error).includes("Bài số 2 (cam99-test9)"), r.body);
   kiem("và không để lại gì", JSON.stringify(await demLoTrinh()) === '{"lt":0,"bai":0}', await demLoTrinh());
   const sua = may.map((c, i) => ({
     ...c,
@@ -411,6 +415,10 @@ async function phanHoc(db: Db) {
   kiem("lời nhắn là chữ, không phải HTML", !html.includes("<b>chào em</b>") && html.includes("chào em"));
   const tong = await trang("/");
   kiem("Tổng quan mượn mục tiêu và có bài lộ trình", tong.includes("8.5+") && tong.includes("Lộ trình riêng"));
+  await pool.query("UPDATE guide_paths SET target='Chưa xác định' WHERE id='sim-lt-path'");
+  html = await trang("/lo-trinh");
+  kiem("chưa chọn mục tiêu thì tiêu đề không ghép chữ", !html.includes("IELTS Chưa xác định") && html.includes("Lộ trình của bạn"));
+  kiem("và Tổng quan mời đặt mục tiêu", !(await trang("/")).includes("Chưa xác định"));
   kiem("em khác không thấy gì của em này", !(await trang("/lo-trinh", Y)).includes("Chặng một"));
   await pool.query("INSERT INTO class_members (class_id, student_id, joined_on) VALUES ($1,$2,CURRENT_DATE)", [LOP, X]);
   kiem("vào lớp thì đọc được chặng 2", (await trang("/lo-trinh")).includes(BI_MAT));

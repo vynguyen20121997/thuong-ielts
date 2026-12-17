@@ -74,13 +74,14 @@ async function giaoVaoChang(
   teacherId: string,
   bai: unknown,
   dich: { pathId: string; phaseId: string; db: PoolClient },
+  so = 1,
 ) {
   const b = (bai ?? {}) as { skill?: unknown; target?: unknown; hanNop?: unknown };
   try {
     await giaoBai(teacherId, { skill: b.skill, target: b.target, hanNop: b.hanNop }, dich);
   } catch (err) {
     // Gửi nhiều bài một lúc: phải nói rõ bài nào hỏng thì cô mới sửa được.
-    if (err instanceof LoiGiao) throw new LoiGiao(err.status, `Bài “${String(b.target ?? "")}”: ${err.message}`);
+    if (err instanceof LoiGiao) throw new LoiGiao(err.status, `Bài số ${so} (${String(b.target ?? "")}): ${err.message}`);
     throw err;
   }
 }
@@ -113,7 +114,8 @@ export async function guiLoTrinh(teacherId: string, studentId: string, body: Rec
         JSON.stringify(phases), RULES_VERSION],
     );
     if (!moi[0]) throw new LoiGiao(409, "Em này đã được gửi lộ trình rồi. Tải lại trang để xem.");
-    for (const b of bai) await giaoVaoChang(teacherId, b, { pathId: moi[0].id, phaseId: phases[0].id, db });
+    for (const [i, b] of bai.entries())
+      await giaoVaoChang(teacherId, b, { pathId: moi[0].id, phaseId: phases[0].id, db }, i + 1);
   });
 }
 
