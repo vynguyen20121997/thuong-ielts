@@ -163,7 +163,7 @@ export default function ProfileForm({
         ) : (
           <Target size={16} />
         )}
-        Lưu và vào làm bài
+        {next.startsWith("/goc-hoc-vien") ? "Lưu và về Góc học viên" : "Lưu và vào làm bài"}
         {!busy && <ArrowRight size={15} />}
       </button>
     </div>

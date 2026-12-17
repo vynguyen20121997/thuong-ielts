@@ -32,7 +32,7 @@ const TRANG_CHINH: Muc[] = [
   { nhan: "Luyện đề", href: "/phong-luyen-tap", icon: BookOpen },
   { nhan: "Từ vựng", href: "/hoc-tu-vung", icon: BookA },
   { nhan: "Học phí", href: "/hoc-phi", icon: Wallet },
-  { nhan: "Hồ sơ & mục tiêu", href: "/ho-so", icon: Target },
+  { nhan: "Hồ sơ & mục tiêu", href: "/ho-so?next=/goc-hoc-vien", icon: Target },
 ];
 
 const LOP_MUC = "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors";
