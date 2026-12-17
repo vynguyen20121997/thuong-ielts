@@ -1,4 +1,5 @@
 import { laMaDeTest, pool, taoBaiGiao } from "@thuong-ielts/db";
+import type { PoolClient } from "pg";
 
 /**
  * Tạo một bài giao — MỘT bản cài đặt cho cả trang Giao bài lẫn AI agent (MCP).
@@ -17,6 +18,16 @@ export class LoiGiao extends Error {
 /** Chỉ nhận đúng ba giá trị; thứ lạ thì về mặc định an toàn nhất là "ngay". */
 function mucHien(v: unknown): "ngay" | "khi_co_mo" | "khong" {
   return v === "khi_co_mo" || v === "khong" ? v : "ngay";
+}
+
+/** Hạn nộp: đọc được, ở tương lai, trong vòng 90 ngày. */
+export function docHan(raw: string): Date {
+  const hanNop = new Date(raw);
+  if (Number.isNaN(hanNop.getTime())) throw new LoiGiao(400, "Hạn nộp không đọc được.");
+  if (hanNop.getTime() <= Date.now()) throw new LoiGiao(400, "Hạn nộp phải ở sau bây giờ.");
+  if (hanNop.getTime() > Date.now() + 90 * 24 * 3600 * 1000)
+    throw new LoiGiao(400, "Hạn nộp xa quá 90 ngày.");
+  return hanNop;
 }
 
 /**
@@ -39,21 +50,25 @@ async function lopVaHan(
     classId = rows[0].id;
   }
 
-  let hanNop: Date | null = null;
-  if (typeof body.hanNop === "string" && body.hanNop) {
-    hanNop = new Date(body.hanNop);
-    if (Number.isNaN(hanNop.getTime())) throw new LoiGiao(400, "Hạn nộp không đọc được.");
-    if (hanNop.getTime() <= Date.now()) throw new LoiGiao(400, "Hạn nộp phải ở sau bây giờ.");
-    if (hanNop.getTime() > Date.now() + 90 * 24 * 3600 * 1000)
-      throw new LoiGiao(400, "Hạn nộp xa quá 90 ngày.");
-  }
+  const hanNop = typeof body.hanNop === "string" && body.hanNop ? docHan(body.hanNop) : null;
   return { classId, hanNop };
 }
 
+/**
+ * `rieng` là bài của một lộ trình học thử: chỉ một em, không khách, không lớp,
+ * bắt buộc có hạn, và sống chết cùng transaction của nơi gọi. Nơi gọi PHẢI
+ * kiểm lộ trình thuộc đúng cô trước.
+ */
 export async function giaoBai(
   teacherId: string,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  rieng?: { pathId: string; phaseId: string; db: PoolClient }
 ): Promise<{ id: string; token: string; title: string }> {
+  const db = rieng?.db ?? pool;
+  if (rieng && body.skill === "hoi-nhanh")
+    throw new LoiGiao(400, "Câu hỏi nhanh chỉ dùng trong buổi học, không giao vào lộ trình được.");
+  if (rieng && !body.hanNop) throw new LoiGiao(400, "Bài tập cần hạn nộp.");
+
   // Câu hỏi nhanh không có đề: cô hỏi miệng, câu hỏi đẩy dần trong buổi.
   if (body.skill === "hoi-nhanh") {
     const tieuDe = "Câu hỏi nhanh";
@@ -95,20 +110,20 @@ export async function giaoBai(
     skill === "writing"
       ? // Writing giao qua link chỉ có đề nội bộ, và chỉ của chính cô.
         (
-          await pool.query(
+          await db.query(
             `SELECT title FROM writing_prompts WHERE id = $1 AND owner_id = $2 AND published LIMIT 1`,
             [target, teacherId]
           )
         ).rows[0]?.title
       : skill === "listening"
       ? (
-          await pool.query(
+          await db.query(
             `SELECT title FROM listening_tests WHERE slug = $1 AND status = 'published' LIMIT 1`,
             [target]
           )
         ).rows[0]?.title
       : (
-          await pool.query(
+          await db.query(
             scope === "test"
               ? `SELECT min(title) AS title FROM reading_tests
                   WHERE slug LIKE $1 || '-%' AND status = 'published'`
@@ -124,10 +139,11 @@ export async function giaoBai(
   if (!title) throw new LoiGiao(404, "Không tìm thấy đề này (hoặc đề chưa được duyệt).");
 
   const tenDe = String(title).replace(/ · Passage \d+.*$/, "");
-  const { classId, hanNop } = await lopVaHan(teacherId, body);
+  const { classId, hanNop } = await lopVaHan(teacherId, rieng ? { hanNop: body.hanNop } : body);
   const bai = await taoBaiGiao({
     classId,
     hanNop,
+    ...(rieng ?? {}),
     teacherId,
     skill,
     scope,
@@ -135,8 +151,8 @@ export async function giaoBai(
     // Tên passage đầu bị cắt đuôi để thành tên cả đề.
     title: tenDe,
     label: typeof body.label === "string" ? body.label.slice(0, 120) : null,
-    allowGuest: body.allowGuest !== false,
-    audience: body.audience === "one" ? "one" : "class",
+    allowGuest: !rieng && body.allowGuest !== false,
+    audience: rieng || body.audience === "one" ? "one" : "class",
     showScore: mucHien(body.showScore),
     showAnswers: mucHien(body.showAnswers),
     dongSauGio: typeof body.dongSauGio === "number" ? body.dongSauGio : 12,

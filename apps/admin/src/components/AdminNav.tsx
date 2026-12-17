@@ -21,6 +21,7 @@ import {
   X,
   LogOut,
   GraduationCap,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +43,7 @@ const NAV_GROUPS: { label: string; items: Item[] }[] = [
     label: "Dạy học",
     items: [
       { label: "Tổng quan", href: "/", icon: LayoutDashboard },
+      { label: "Người mới", href: "/nguoi-moi", icon: UserPlus },
       { label: "Giao bài", href: "/lop/giao", icon: Send },
       { label: "Đề nội bộ", href: "/de-noi-bo", icon: FileStack },
       { label: "Kết nối AI", href: "/ket-noi-ai", icon: Bot },
