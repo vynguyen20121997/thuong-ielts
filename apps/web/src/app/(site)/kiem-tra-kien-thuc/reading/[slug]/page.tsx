@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { requireStudentOrGuest } from "../../../../../features/account/server/guard";
+import { currentStudent, requireStudentOrGuest } from "../../../../../features/account/server/guard";
 import { deRiengMoDuoc, getExamOutline } from "../../../../../features/practice/server/readingRepository";
 import ReadingExamGate from "../../../../../features/practice/ui/ReadingExamGate";
 
@@ -16,7 +16,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const { bai } = await searchParams;
-  const outline = await getExamOutline("passage", slug, await deRiengMoDuoc(slug, bai));
+  const em = bai ? ((await currentStudent())?.id ?? null) : null;
+  const outline = await getExamOutline("passage", slug, await deRiengMoDuoc(slug, bai, em));
 
   if (!outline) return { title: "Không tìm thấy đề" };
 
@@ -47,7 +48,8 @@ export default async function ReadingTestPage({
   // Chỉ bìa đề: tên, số câu, thời gian. Bài đọc và câu hỏi tải khi bấm bắt đầu,
   // nên đồng hồ không chạy trong lúc học sinh còn đang đọc hướng dẫn.
   // Đề nội bộ của cô chỉ mở bằng đúng link bài giao trỏ vào nó.
-  const outline = await getExamOutline("passage", slug, await deRiengMoDuoc(slug, token));
+  const em = token ? ((await currentStudent())?.id ?? null) : null;
+  const outline = await getExamOutline("passage", slug, await deRiengMoDuoc(slug, token, em));
   if (!outline) notFound();
 
   return (

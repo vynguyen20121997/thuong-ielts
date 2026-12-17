@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { conMo, luotDaLam, timBaiGiaoTheoToken } from "@thuong-ielts/db";
+import { conMo, duocVaoBaiRieng, luotDaLam, timBaiGiaoTheoToken } from "@thuong-ielts/db";
 
 import { currentStudent } from "../../../features/account/server/guard";
 import { khachHienTai } from "../../../features/account/server/khach";
@@ -39,6 +39,17 @@ export default async function TrangVaoBangLink({
   }
 
   const student = await currentStudent();
+  // Chưa đăng nhập thì rơi xuống dưới, nơi mời đăng nhập; biết là ai rồi mới nói được.
+  if (student && !(await duocVaoBaiRieng(bai, student.id))) {
+    return (
+      <Khung tieuDe="Bài này giao riêng cho bạn khác">
+        <p>
+          Nếu đây là bài trong lộ trình của chính em thì chặng này chưa mở, hoặc em đang đăng nhập
+          bằng tài khoản khác. Nhắn cô Thương nếu cần mở giúp nhé.
+        </p>
+      </Khung>
+    );
+  }
   // Khách của link KHÁC thì không tính: tư cách khách sống đúng bằng bài giao
   // đã cho em ấy vào. Link mới thì gõ tên lại — cookie gắn sang link này.
   const khachBatKy = await khachHienTai();

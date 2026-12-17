@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { currentStudent } from "../../../../../features/account/server/guard";
 import { deRiengMoDuoc, getReadingTestBySlug } from "../../../../../features/practice/server/readingRepository";
 
 export async function GET(
@@ -8,7 +9,9 @@ export async function GET(
 ) {
   const { slug } = await params;
   const token = new URL(request.url).searchParams.get("bai");
-  const test = await getReadingTestBySlug(slug, await deRiengMoDuoc(slug, token));
+  // Chỉ hỏi phiên khi có link: luyện đề công khai không phải trả thêm truy vấn.
+  const em = token ? ((await currentStudent())?.id ?? null) : null;
+  const test = await getReadingTestBySlug(slug, await deRiengMoDuoc(slug, token, em));
 
   if (!test) {
     return NextResponse.json({ error: "Không tìm thấy đề đọc này." }, { status: 404 });

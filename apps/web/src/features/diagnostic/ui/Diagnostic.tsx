@@ -35,6 +35,7 @@ import WritingReport from "./WritingReport";
 import StudyPlan from "./StudyPlan";
 import Roadmap from "./Roadmap";
 import Verdict from "./Verdict";
+import NhanLoTrinh from "./NhanLoTrinh";
 import { buildRoadmap, roadmapToText } from "../domain/roadmap";
 import { buildVerdict, verdictToText } from "../domain/verdict";
 import {
@@ -252,6 +253,8 @@ export default function Diagnostic() {
     chờ, và bắt họ đợi một request không liên quan là tự làm chậm trang.
   */
   const [resuming, setResuming] = useState(false);
+  /* Vừa đăng nhập xong để nhận lộ trình: mở thẳng kết quả với ô Zalo sẵn. */
+  const [nhanMo, setNhanMo] = useState(false);
   const token = useRef(""),
     editor = useRef(""),
     draftLoaded = useRef(false),
@@ -413,6 +416,12 @@ export default function Diagnostic() {
               : "";
         const savedProfile = localStorage.getItem(STORAGE + "-profile");
         if (savedProfile) setProfile(JSON.parse(savedProfile));
+        const nhan =
+          new URLSearchParams(location.search).get("nhan") === "1";
+        if (nhan && !token.current)
+          setMessage(
+            "Không tìm thấy bài vừa làm trên thiết bị này. Mở lại đường dẫn kết quả trên máy bạn đã làm bài.",
+          );
         if (token.current) {
           setResuming(true);
           const data = await api("resume").finally(() => {
@@ -428,7 +437,8 @@ export default function Diagnostic() {
             ...(useDraft ? draft!.workspace : data.workspace),
           });
           dirty.current = !!useDraft;
-          if (data.submittedAt && !linkToken) {
+          if (nhan && data.submittedAt) setNhanMo(true);
+          if (data.submittedAt && !linkToken && !nhan) {
             rememberDone();
             setOldAttempt(data);
           } else apply(data);
@@ -2755,26 +2765,17 @@ export default function Diagnostic() {
               />
             </div>
           }
-          <div className="mt-10 border-t border-brand/15 pt-8">
-            <h2 className="text-xl font-bold text-brand">
-              Cùng tìm lộ trình phù hợp với bạn
-            </h2>
-            <p className="mt-3 text-ink/70">
-              Trao đổi với cô Thương về kết quả và cách học phù hợp với mục tiêu
-              của bạn.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/tu-van" className="diag-primary">
-                Đăng ký tư vấn lộ trình
-              </Link>
-              <Link href="/phuong-phap" className="diag-secondary">
-                Tìm hiểu cách học
-              </Link>
-              <Link href="/gioi-thieu" className="diag-secondary">
-                Về Thương Hồ’s Class
-              </Link>
-            </div>
-          </div>
+          <NhanLoTrinh
+            token={token.current}
+            phone={session.profile.phone ?? ""}
+            daGui={!!session.requestedAt}
+            moSan={nhanMo}
+            onDaGui={() =>
+              setSession((old) =>
+                old && { ...old, requestedAt: new Date().toISOString() },
+              )
+            }
+          />
         </div>
       )}
       {/*

@@ -353,6 +353,8 @@ export async function POST(request: Request) {
         báo cáo cũ đang được đọc bằng bộ quy tắc đã đổi.
       */
       rulesVersion: row.rules_version ?? null,
+      /* Lúc em gửi yêu cầu nhận lộ trình; mở lại kết quả thì khỏi mời gửi lần nữa. */
+      requestedAt: row.requested_at ?? null,
       locked,
     });
   } catch (error) {

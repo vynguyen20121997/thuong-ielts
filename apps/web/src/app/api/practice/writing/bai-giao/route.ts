@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { duocXem, timBaiGiaoTheoToken } from "@thuong-ielts/db";
+import { duocVaoBaiRieng, duocXem, timBaiGiaoTheoToken } from "@thuong-ielts/db";
 
 import { currentStudent } from "../../../../../features/account/server/guard";
 import { khachHienTai } from "../../../../../features/account/server/khach";
@@ -44,6 +44,9 @@ export async function POST(request: Request) {
   const khach = student ? null : await khachHienTai();
   if (!student && !(khach && bai.allowGuest)) {
     return NextResponse.json({ error: "Em cần vào bằng link cô gửi trước." }, { status: 401 });
+  }
+  if (!(await duocVaoBaiRieng(bai, student?.id ?? null))) {
+    return NextResponse.json({ error: "Bài này giao riêng cho bạn khác, hoặc chặng của nó chưa mở." }, { status: 403 });
   }
   const ai = { studentId: student?.id ?? null, guestKey: khach?.key ?? null, guestName: khach?.ten ?? null };
 

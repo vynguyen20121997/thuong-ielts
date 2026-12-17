@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { banNhip, conMo, khoaLop, timBaiGiaoTheoToken } from "@thuong-ielts/db";
+import { banNhip, conMo, duocVaoBaiRieng, khoaLop, timBaiGiaoTheoToken } from "@thuong-ielts/db";
 
 import { currentStudent } from "../../../../../features/account/server/guard";
 import { khachHienTai } from "../../../../../features/account/server/khach";
@@ -40,6 +40,10 @@ export async function POST(request: Request) {
 
   if (!student && !khach) {
     return NextResponse.json({ error: "Cần đăng nhập trước khi làm bài." }, { status: 401 });
+  }
+
+  if (bai && !(await duocVaoBaiRieng(bai, student?.id ?? null))) {
+    return NextResponse.json({ error: "Bài này giao riêng cho bạn khác, hoặc chặng của nó chưa mở." }, { status: 403 });
   }
 
   const skill = body.skill === "listening" ? "listening" : ("reading" as Skill);

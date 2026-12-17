@@ -92,5 +92,7 @@ export type Session = {
   progress: Record<string, boolean>;
   startedAt: string;
   rulesVersion: string | null;
+  /** Lúc gửi yêu cầu nhận lộ trình từ cô; `null` = chưa gửi. */
+  requestedAt: string | null;
   locked: boolean;
 };

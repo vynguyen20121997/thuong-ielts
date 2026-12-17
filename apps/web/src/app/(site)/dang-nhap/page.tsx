@@ -34,7 +34,10 @@ export default async function LoginPage({
   // Đã đăng nhập rồi thì đừng bắt đăng nhập lại — đẩy tiếp tới chỗ còn thiếu.
   const student = await currentStudent();
   if (student) {
-    redirect(isProfileComplete(student.profile) ? target : `/ho-so?next=${encodeURIComponent(target)}`);
+    // Nhận lộ trình: form của bài test đã hỏi mục tiêu rồi, hỏi lại hồ sơ là thêm
+    // một trang chặn giữa em ấy và cô.
+    const tuBaiTest = target.startsWith("/kiem-tra-nen-tang-ielts");
+    redirect(tuBaiTest || isProfileComplete(student.profile) ? target : `/ho-so?next=${encodeURIComponent(target)}`);
   }
 
   const providers = {

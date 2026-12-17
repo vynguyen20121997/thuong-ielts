@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { conMo, timBaiGiaoTheoToken } from "@thuong-ielts/db";
+import { conMo, duocVaoBaiRieng, timBaiGiaoTheoToken } from "@thuong-ielts/db";
 
 import { auth } from "../../../auth";
 import { isProfileComplete, type StudentWithProfile } from "../domain/types";
@@ -81,7 +81,11 @@ export async function requireStudentOrGuest(
   }
 
   const session = await auth();
-  if (session?.user?.id) return;
+  if (session?.user?.id) {
+    // Bài của lộ trình riêng chỉ đúng một em làm; `/vao` giải thích cho em khác.
+    if (await duocVaoBaiRieng(bai, session.user.id)) return;
+    redirect(`/vao/${encodeURIComponent(token)}`);
+  }
 
   if (bai.allowGuest && (await khachHienTai())?.token === token) return;
 

@@ -1,4 +1,4 @@
-import { pool } from "@thuong-ielts/db";
+import { duocVaoBaiRieng, pool } from "@thuong-ielts/db";
 import { unstable_cache } from "next/cache";
 
 import { passageLabelFromTitle, passageNumberFromTitle, testLabelFromTitle } from "../domain/paper";
@@ -319,15 +319,20 @@ export async function recordTestAttempt(testId: string): Promise<void> {
 /**
  * Đề nội bộ (`owner_id` khác null) chỉ mở khi học sinh cầm đúng link bài giao
  * TRỎ VÀO slug ấy. Cầm link của đề khác, hay đoán ra slug, đều không mở được.
+ * Bài của một lộ trình riêng thì còn phải là đúng em đó.
  */
-export async function deRiengMoDuoc(slug: string, token: string | null | undefined): Promise<boolean> {
+export async function deRiengMoDuoc(
+  slug: string,
+  token: string | null | undefined,
+  studentId: string | null,
+): Promise<boolean> {
   if (!token || token.length > 64) return false;
   const { rows } = await pool.query(
-    `SELECT 1 FROM assignments a
+    `SELECT a.id, a.path_id FROM assignments a
        JOIN reading_tests r ON r.slug = a.target AND r.owner_id = a.teacher_id
       WHERE a.share_token = $1 AND a.skill = 'reading' AND a.target = $2
       LIMIT 1`,
     [token, slug],
   );
-  return rows.length > 0;
+  return rows.length > 0 && duocVaoBaiRieng({ id: rows[0].id, pathId: rows[0].path_id }, studentId);
 }

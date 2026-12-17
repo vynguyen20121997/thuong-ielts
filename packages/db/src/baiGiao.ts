@@ -381,7 +381,10 @@ const BAI_LO_TRINH_SQL = `
  * Em này có được vào bài này không. Bài thường thì ai cũng qua — các luật về
  * khách, lớp đã kiểm ở chỗ khác. Bài lộ trình thì chỉ đúng một em.
  */
-export async function duocVaoBaiRieng(bai: BaiGiao, studentId: string | null): Promise<boolean> {
+export async function duocVaoBaiRieng(
+  bai: Pick<BaiGiao, "id" | "pathId">,
+  studentId: string | null,
+): Promise<boolean> {
   if (!bai.pathId) return true;
   if (!studentId) return false;
   const { rows } = await pool.query(
